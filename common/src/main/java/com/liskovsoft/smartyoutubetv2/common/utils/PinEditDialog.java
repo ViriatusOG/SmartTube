@@ -24,17 +24,21 @@ public class PinEditDialog {
     private static final int PIN_LENGTH = 4;
     private static final char DOT_FILLED = '●';
     private static final char DOT_EMPTY = '○';
+    // package-private: used by PinEditDialogTest
+    static final int[] DOT_IDS = {
+            R.id.pin_dot_0, R.id.pin_dot_1, R.id.pin_dot_2, R.id.pin_dot_3
+    };
 
     public static void showPin(Context context, String dialogTitle, OnChange onChange) {
         showPin(context, dialogTitle, onChange, null);
     }
 
     public static void showPin(Context context, String dialogTitle, OnChange onChange, Runnable onDismiss) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.AppDialog);
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.PinDialog);
         LayoutInflater inflater = LayoutInflater.from(context);
         View contentView = inflater.inflate(R.layout.pin_edit_dialog, null);
 
-        TextView display = contentView.findViewById(R.id.pin_display);
+        View display = contentView.findViewById(R.id.pin_display);
         final StringBuilder pin = new StringBuilder();
 
         // No OK/Cancel buttons: the code is checked automatically, back key cancels
@@ -114,13 +118,13 @@ public class PinEditDialog {
         });
     }
 
-    private static void setupKey(View contentView, int keyId, StringBuilder pin, TextView display,
+    private static void setupKey(View contentView, int keyId, StringBuilder pin, View display,
                                  OnChange onChange, AlertDialog configDialog, Context context, int digit) {
         Button key = contentView.findViewById(keyId);
         key.setOnClickListener(v -> appendDigit(pin, display, onChange, configDialog, context, digit));
     }
 
-    private static void appendDigit(StringBuilder pin, TextView display, OnChange onChange,
+    private static void appendDigit(StringBuilder pin, View display, OnChange onChange,
                                     AlertDialog configDialog, Context context, int digit) {
         if (pin.length() >= PIN_LENGTH) {
             return;
@@ -144,7 +148,7 @@ public class PinEditDialog {
         }
     }
 
-    private static void deleteDigit(StringBuilder pin, TextView display) {
+    private static void deleteDigit(StringBuilder pin, View display) {
         if (pin.length() == 0) {
             return;
         }
@@ -153,17 +157,13 @@ public class PinEditDialog {
         updateDots(display, pin.length());
     }
 
-    private static void updateDots(TextView display, int length) {
-        StringBuilder dots = new StringBuilder();
-
-        for (int i = 0; i < PIN_LENGTH; i++) {
-            if (i > 0) {
-                dots.append(' ');
+    private static void updateDots(View display, int length) {
+        for (int i = 0; i < DOT_IDS.length; i++) {
+            TextView dot = (TextView) display.findViewById(DOT_IDS[i]);
+            if (dot != null) {
+                dot.setText(String.valueOf(i < length ? DOT_FILLED : DOT_EMPTY));
             }
-            dots.append(i < length ? DOT_FILLED : DOT_EMPTY);
         }
-
-        display.setText(dots);
     }
 
     /** Maps 0-9 and NUMPAD_0-9 keycodes to a digit, -1 if the key is not a digit. */

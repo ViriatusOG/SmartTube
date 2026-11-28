@@ -7,19 +7,57 @@
     android:layout_gravity="center"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="20sp"
+    android:padding="12sp"
     tools:ignore="HardcodedText">
 
-    <TextView
+    <!-- Dots row: match_parent spans the pad grid width (set by the widest child) -->
+    <LinearLayout
         android:id="@+id/pin_display"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="24sp"
-        android:gravity="center"
-        android:letterSpacing="0.4"
-        tools:targetApi="21"
-        android:textColor="@color/dialog_text_color"
-        android:textSize="40sp" />
+        android:layout_marginBottom="14sp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/pin_dot_0"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="○"
+            android:textColor="@color/dialog_text_color"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/pin_dot_1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="○"
+            android:textColor="@color/dialog_text_color"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/pin_dot_2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="○"
+            android:textColor="@color/dialog_text_color"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/pin_dot_3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="○"
+            android:textColor="@color/dialog_text_color"
+            android:textSize="24sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/pin_pad"

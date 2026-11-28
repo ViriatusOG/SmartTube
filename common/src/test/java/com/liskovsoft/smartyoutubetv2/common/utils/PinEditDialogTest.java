@@ -275,8 +275,18 @@ public class PinEditDialogTest {
     }
 
     private static String dotsText(Dialog dialog) {
-        TextView display = ((AlertDialog) dialog).findViewById(R.id.pin_display);
+        View display = ((AlertDialog) dialog).findViewById(R.id.pin_display);
         assertNotNull(display);
-        return display.getText().toString();
+
+        StringBuilder dots = new StringBuilder();
+        for (int i = 0; i < PinEditDialog.DOT_IDS.length; i++) {
+            TextView dot = ((AlertDialog) dialog).findViewById(PinEditDialog.DOT_IDS[i]);
+            assertNotNull(dot);
+            if (i > 0) {
+                dots.append(' ');
+            }
+            dots.append(dot.getText());
+        }
+        return dots.toString();
     }
 }

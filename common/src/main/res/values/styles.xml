@@ -15,11 +15,17 @@
         <item name="android:windowTranslucentNavigation" tools:targetApi="19">true</item>
     </style>
 
+    <!-- PIN pad dialog: no theme minimum width, so the frame hugs the compact pad -->
+    <style name="PinDialog" parent="AppDialog">
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+    </style>
+
     <!-- PIN pad key (see PinEditDialog / pin_edit_dialog.xml) -->
     <style name="PinKeyButton">
-        <item name="android:layout_width">76dp</item>
-        <item name="android:layout_height">76dp</item>
-        <item name="android:layout_margin">6dp</item>
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_margin">4dp</item>
         <item name="android:background">@drawable/pin_key_background</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
@@ -28,6 +34,6 @@
         <item name="android:minHeight">0dp</item>
         <item name="android:padding">0dp</item>
         <item name="android:textColor">@color/dialog_text_color</item>
-        <item name="android:textSize">30sp</item>
+        <item name="android:textSize">18sp</item>
     </style>
 </resources>

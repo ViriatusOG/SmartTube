@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/pin_edit_config"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="20sp"
+    tools:ignore="HardcodedText">
+
+    <TextView
+        android:id="@+id/pin_display"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="24sp"
+        android:gravity="center"
+        android:letterSpacing="0.4"
+        tools:targetApi="21"
+        android:textColor="@color/dialog_text_color"
+        android:textSize="40sp" />
+
+    <LinearLayout
+        android:id="@+id/pin_pad"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/pin_key_1"
+                style="@style/PinKeyButton"
+                android:text="1" />
+
+            <Button
+                android:id="@+id/pin_key_2"
+                style="@style/PinKeyButton"
+                android:text="2" />
+
+            <Button
+                android:id="@+id/pin_key_3"
+                style="@style/PinKeyButton"
+                android:text="3" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/pin_key_4"
+                style="@style/PinKeyButton"
+                android:text="4" />
+
+            <Button
+                android:id="@+id/pin_key_5"
+                style="@style/PinKeyButton"
+                android:text="5" />
+
+            <Button
+                android:id="@+id/pin_key_6"
+                style="@style/PinKeyButton"
+                android:text="6" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/pin_key_7"
+                style="@style/PinKeyButton"
+                android:text="7" />
+
+            <Button
+                android:id="@+id/pin_key_8"
+                style="@style/PinKeyButton"
+                android:text="8" />
+
+            <Button
+                android:id="@+id/pin_key_9"
+                style="@style/PinKeyButton"
+                android:text="9" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/pin_key_back"
+                style="@style/PinKeyButton"
+                android:text="⌫" />
+
+            <Button
+                android:id="@+id/pin_key_0"
+                style="@style/PinKeyButton"
+                android:text="0" />
+
+            <!-- Invisible spacer keeps the 3x4 grid square -->
+            <Button
+                android:id="@+id/pin_key_empty"
+                style="@style/PinKeyButton"
+                android:clickable="false"
+                android:focusable="false"
+                android:text=""
+                android:visibility="invisible" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

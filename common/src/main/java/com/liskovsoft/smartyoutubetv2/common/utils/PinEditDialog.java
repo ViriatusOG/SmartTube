@@ -1,0 +1,181 @@
+package com.liskovsoft.smartyoutubetv2.common.utils;
+
+import android.content.Context;
+import android.view.KeyEvent;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.Button;
+import android.widget.TextView;
+import androidx.appcompat.app.AlertDialog;
+import com.liskovsoft.sharedutils.helpers.MessageHelpers;
+import com.liskovsoft.smartyoutubetv2.common.R;
+
+/**
+ * PIN pad dialog for TV.
+ * Digits can be entered with the number keys on the remote
+ * or by navigating the on-screen pad with the D-pad.
+ * The code is checked automatically once all digits are entered.
+ */
+public class PinEditDialog {
+    public interface OnChange {
+        boolean onChange(String newValue);
+    }
+
+    private static final int PIN_LENGTH = 4;
+    private static final char DOT_FILLED = '●';
+    private static final char DOT_EMPTY = '○';
+
+    public static void showPin(Context context, String dialogTitle, OnChange onChange) {
+        showPin(context, dialogTitle, onChange, null);
+    }
+
+    public static void showPin(Context context, String dialogTitle, OnChange onChange, Runnable onDismiss) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.AppDialog);
+        LayoutInflater inflater = LayoutInflater.from(context);
+        View contentView = inflater.inflate(R.layout.pin_edit_dialog, null);
+
+        TextView display = contentView.findViewById(R.id.pin_display);
+        final StringBuilder pin = new StringBuilder();
+
+        // No OK/Cancel buttons: the code is checked automatically, back key cancels
+        AlertDialog configDialog = builder
+                .setTitle(dialogTitle)
+                .setView(contentView)
+                .create();
+
+        if (onDismiss != null) {
+            configDialog.setOnDismissListener(dialog -> onDismiss.run());
+        }
+
+        configDialog.setOnKeyListener((dialog, keyCode, event) -> {
+            if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) {
+                return false;
+            }
+
+            int digit = getDigit(keyCode);
+            if (digit >= 0) {
+                appendDigit(pin, display, onChange, configDialog, context, digit);
+                return true;
+            }
+
+            if (keyCode == KeyEvent.KEYCODE_DEL) {
+                deleteDigit(pin, display);
+                return true;
+            }
+
+            return false;
+        });
+
+        setupKey(contentView, R.id.pin_key_0, pin, display, onChange, configDialog, context, 0);
+        setupKey(contentView, R.id.pin_key_1, pin, display, onChange, configDialog, context, 1);
+        setupKey(contentView, R.id.pin_key_2, pin, display, onChange, configDialog, context, 2);
+        setupKey(contentView, R.id.pin_key_3, pin, display, onChange, configDialog, context, 3);
+        setupKey(contentView, R.id.pin_key_4, pin, display, onChange, configDialog, context, 4);
+        setupKey(contentView, R.id.pin_key_5, pin, display, onChange, configDialog, context, 5);
+        setupKey(contentView, R.id.pin_key_6, pin, display, onChange, configDialog, context, 6);
+        setupKey(contentView, R.id.pin_key_7, pin, display, onChange, configDialog, context, 7);
+        setupKey(contentView, R.id.pin_key_8, pin, display, onChange, configDialog, context, 8);
+        setupKey(contentView, R.id.pin_key_9, pin, display, onChange, configDialog, context, 9);
+
+        Button backKey = contentView.findViewById(R.id.pin_key_back);
+        backKey.setOnClickListener(v -> deleteDigit(pin, display));
+
+        updateDots(display, pin.length());
+
+        try {
+            configDialog.show();
+        } catch (RuntimeException e) {
+            // BadTokenException: Unable to add window -- token null is not for an application
+            e.printStackTrace();
+            MessageHelpers.showMessage(context, e.getMessage());
+            return;
+        }
+
+        Button firstKey = contentView.findViewById(R.id.pin_key_1);
+        firstKey.post(firstKey::requestFocus);
+    }
+
+    /**
+     * Shows the PIN entry with confirmation (enter + confirm).
+     * The {@link OnChange} callback is invoked only when both codes match.
+     */
+    public static void showPinWithConfirm(Context context, String dialogTitle, String confirmTitle, OnChange onChange) {
+        showPin(context, dialogTitle, firstPin -> {
+            showPin(context, confirmTitle, secondPin -> {
+                if (!firstPin.equals(secondPin)) {
+                    MessageHelpers.showMessage(context, R.string.pin_mismatch);
+                    showPinWithConfirm(context, dialogTitle, confirmTitle, onChange);
+                    return false;
+                }
+
+                return onChange.onChange(firstPin);
+            });
+            return true;
+        });
+    }
+
+    private static void setupKey(View contentView, int keyId, StringBuilder pin, TextView display,
+                                 OnChange onChange, AlertDialog configDialog, Context context, int digit) {
+        Button key = contentView.findViewById(keyId);
+        key.setOnClickListener(v -> appendDigit(pin, display, onChange, configDialog, context, digit));
+    }
+
+    private static void appendDigit(StringBuilder pin, TextView display, OnChange onChange,
+                                    AlertDialog configDialog, Context context, int digit) {
+        if (pin.length() >= PIN_LENGTH) {
+            return;
+        }
+
+        pin.append(digit);
+        updateDots(display, pin.length());
+
+        if (pin.length() == PIN_LENGTH) {
+            boolean success = onChange.onChange(pin.toString());
+
+            if (success) {
+                configDialog.dismiss();
+                return;
+            }
+
+            // Wrong code: clear and let the user retry
+            MessageHelpers.showMessage(context, R.string.pin_incorrect);
+            pin.setLength(0);
+            updateDots(display, 0);
+        }
+    }
+
+    private static void deleteDigit(StringBuilder pin, TextView display) {
+        if (pin.length() == 0) {
+            return;
+        }
+
+        pin.setLength(pin.length() - 1);
+        updateDots(display, pin.length());
+    }
+
+    private static void updateDots(TextView display, int length) {
+        StringBuilder dots = new StringBuilder();
+
+        for (int i = 0; i < PIN_LENGTH; i++) {
+            if (i > 0) {
+                dots.append(' ');
+            }
+            dots.append(i < length ? DOT_FILLED : DOT_EMPTY);
+        }
+
+        display.setText(dots);
+    }
+
+    /** Maps 0-9 and NUMPAD_0-9 keycodes to a digit, -1 if the key is not a digit. */
+    private static int getDigit(int keyCode) {
+        if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
+            return keyCode - KeyEvent.KEYCODE_0;
+        }
+
+        if (keyCode >= KeyEvent.KEYCODE_NUMPAD_0 && keyCode <= KeyEvent.KEYCODE_NUMPAD_9) {
+            return keyCode - KeyEvent.KEYCODE_NUMPAD_0;
+        }
+
+        return -1;
+    }
+}

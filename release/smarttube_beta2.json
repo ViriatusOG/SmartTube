@@ -7,6 +7,12 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.04": {
+    "versionCode": 2494,
+    "changelog": [
+      "Fixed: Who's watching hint now describes the Settings card and PIN menu accurately"
+    ]
+  },
   "33.03": {
     "versionCode": 2493,
     "changelog": [

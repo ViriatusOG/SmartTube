@@ -100,9 +100,9 @@
     <string name="chip_nothing_saved">Nothing saved</string>
     <string name="chip_kids_only">Kids only</string>
     <string name="chip_pin">PIN</string>
-    <string name="picker_hint">OK to open · Menu to edit accounts and PINs · Press Back twice to quit</string>
+    <string name="picker_hint">OK to open · Settings to manage PINs · Back twice to quit</string>
     <string name="account_settings">Settings</string>
-    <string name="picker_switch_hint">OK to switch · Menu to edit accounts and PINs · Press Back twice to quit</string>
+    <string name="picker_switch_hint">OK to switch · Settings to manage PINs · Back twice to quit</string>
     <string name="splash_loading">Loading…</string>
     <string name="change_account_title">Change account?</string>
     <string name="change_account_message">You\'ll return to Who\'s watching and can pick another profile, Guest or Kids. Your Google sign-in stays as it is.</string>
@@ -116,7 +116,7 @@
     <string name="leave">Leave</string>
     <string name="stay">Stay</string>
     <string name="enter_account_pin_for">Enter PIN — %1$s</string>
-    <string name="manage_accounts">Manage accounts</string>
+    <string name="manage_accounts">PIN settings</string>
     <string name="change_account_pin">Change %1$s PIN</string>
     <string name="remove_account_pin">Remove %1$s PIN</string>
     <string name="change_global_settings_pin">Change global Settings PIN</string>

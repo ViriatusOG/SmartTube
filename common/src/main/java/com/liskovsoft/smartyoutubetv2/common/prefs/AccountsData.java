@@ -13,12 +13,16 @@ import java.util.Map;
 
 public class AccountsData implements AccountChangeListener {
     private static final String ACCOUNTS_DATA = "accounts_data";
+    // MOD: virtual profiles shown on the "Who's watching?" screen
+    public static final String PROFILE_GUEST = "guest";
+    public static final String PROFILE_KIDS = "kids";
     @SuppressLint("StaticFieldLeak")
     private static AccountsData sInstance;
     private final Context mContext;
     private final AppPrefs mAppPrefs;
     private boolean mIsSelectAccountOnBootEnabled;
     private boolean mIsPasswordAccepted;
+    private String mSelectedProfile;
     private final Map<String, PasswordItem> mPasswords = new HashMap<>();
 
     private static class PasswordItem {
@@ -72,9 +76,46 @@ public class AccountsData implements AccountChangeListener {
     }
 
     public void setAccountPassword(String password) {
-        mPasswords.put(getAccountName(), new PasswordItem(getAccountName(), password));
+        setPassword(getAccountName(), password);
+    }
+
+    // MOD: PINs keyed by arbitrary profile ids (Google account name or PROFILE_KIDS)
+    public void setPassword(String accountName, String password) {
+        if (accountName == null) {
+            return;
+        }
+
+        mPasswords.put(accountName, new PasswordItem(accountName, password));
 
         persistState();
+    }
+
+    // MOD
+    public String getPassword(String accountName) {
+        if (accountName == null) {
+            return null;
+        }
+
+        PasswordItem passwordItem = mPasswords.get(accountName);
+
+        return passwordItem != null ? passwordItem.password : null;
+    }
+
+    // MOD: last picked profile on the "Who's watching?" screen (guest/kids/account name)
+    public String getSelectedProfile() {
+        return mSelectedProfile;
+    }
+
+    // MOD
+    public void setSelectedProfile(String profile) {
+        mSelectedProfile = profile;
+
+        persistState();
+    }
+
+    // MOD
+    public boolean isKidsProfile() {
+        return PROFILE_KIDS.equals(mSelectedProfile);
     }
 
     public String getAccountPassword() {
@@ -111,11 +152,15 @@ public class AccountsData implements AccountChangeListener {
                 mPasswords.put(item.accountName, item);
             }
         }
+
+        // MOD: profile name in field 4 (same pattern as GeneralData string fields)
+        mSelectedProfile = Helpers.parseStr(split, 4);
     }
 
     private void persistState() {
         mAppPrefs.setData(ACCOUNTS_DATA, Helpers.mergeData(
-                mIsSelectAccountOnBootEnabled, null, null, Helpers.mergeArray(mPasswords.values().toArray())
+                mIsSelectAccountOnBootEnabled, null, null, Helpers.mergeArray(mPasswords.values().toArray()),
+                mSelectedProfile
         ));
     }
 

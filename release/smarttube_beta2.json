@@ -7,6 +7,13 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "32.92": {
+    "versionCode": 2482,
+    "changelog": [
+      "New: \"Who's watching?\" account picker on every launch (Guest and Kids profiles included)",
+      "New: per-profile PIN entry on the picker; Menu opens Manage accounts (per-profile and global Settings PINs)"
+    ]
+  },
   "32.91": {
     "versionCode": 2481,
     "changelog": [

@@ -173,6 +173,14 @@
             tools:ignore="MissingClass"/>
         -->
 
+        <!-- MOD: "Who's watching?" account picker -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.tv.ui.accounts.AccountPickerActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:screenOrientation="unspecified"/>
+
         <activity
             android:name="com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity"
             android:launchMode="singleInstance"

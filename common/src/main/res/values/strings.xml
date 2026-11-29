@@ -93,6 +93,23 @@
     <string name="option_never">Never</string>
     <string name="side_panel_sections">Set-up sections</string>
     <string name="section_order_hint">Tip: hold OK on a section in the menu to move it up or down</string>
+    <!-- MOD: "Who's watching?" account picker -->
+    <string name="who_is_watching">Who\'s watching?</string>
+    <string name="account_guest">Guest</string>
+    <string name="account_kids">Kids</string>
+    <string name="account_add">Add account</string>
+    <string name="chip_nothing_saved">Nothing saved</string>
+    <string name="chip_kids_only">Kids only</string>
+    <string name="chip_pin">PIN</string>
+    <string name="picker_hint">OK to open · Menu to edit accounts and PINs · Back quits the app</string>
+    <string name="enter_account_pin_for">Enter PIN — %1$s</string>
+    <string name="manage_accounts">Manage accounts</string>
+    <string name="change_account_pin">Change %1$s PIN</string>
+    <string name="remove_account_pin">Remove %1$s PIN</string>
+    <string name="change_global_settings_pin">Change global Settings PIN</string>
+    <string name="remove_global_settings_pin">Remove global Settings PIN</string>
+    <string name="guest_no_pin_note">Guest can\'t have a PIN · the global PIN guards Settings for every user</string>
+    <string name="pin_set">PIN set</string>
     <string name="boot_to_section">Boot to section</string>
     <string name="large_ui">Large UI</string>
     <string name="video_grid_scale">Video grid scale</string>

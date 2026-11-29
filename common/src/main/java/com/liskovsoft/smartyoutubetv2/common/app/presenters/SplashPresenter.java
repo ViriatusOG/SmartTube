@@ -109,9 +109,20 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         Utils.postDelayed(mCheckForUpdates, APP_INIT_DELAY_MS);
         Utils.updateRemoteControlService(getContext());
 
-        checkMasterPassword(() -> applyNewIntent(getView().getNewIntent()));
+        // MOD: the "Who's watching?" screen must show on every fresh launch of
+        // the app (but not on deep-link intents while some UI is already open).
+        if (getViewManager().getTopView() == null) {
+            AccountPickerPresenter.resetLatch();
+        }
 
-        showAccountSelectionIfNeeded(); // should be placed after Intent chain
+        Intent newIntent = getView().getNewIntent();
+        checkMasterPassword(() -> {
+            // NOTE: checkMasterPassword finishes the splash view right after this
+            AccountPickerPresenter.instance(getContext()).guard(() -> applyNewIntent(newIntent));
+        });
+
+        // MOD: replaced by the "Who's watching?" screen
+        // showAccountSelectionIfNeeded(); // should be placed after Intent chain
         checkAccountPassword();
     }
 

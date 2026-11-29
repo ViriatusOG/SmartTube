@@ -148,13 +148,9 @@ public class AccountPickerActivity extends MotherActivity {
 
     @Override
     public void onBackPressed() {
-        if (mSwitchMode) {
-            // MOD: switching profiles — Back returns to the running app.
-            finish();
-            return;
-        }
-
-        // MOD: double Back quits the app (a single press only warns).
+        // MOD: double Back quits the app entirely (a single press only warns).
+        // Quitting is also used from the "switch" picker: Back must not drop
+        // the user back into the account they just left.
         long now = System.currentTimeMillis();
         boolean secondPress = now - mLastBackTime < BACK_TIMEOUT_MS;
         mLastBackTime = now;
@@ -164,9 +160,9 @@ public class AccountPickerActivity extends MotherActivity {
             return;
         }
 
-        // Back on the picker quits the app (nothing has been opened yet).
+        // Back on the picker quits the app (even when a profile is running).
         mPresenter.onCancel();
-        finish();
+        com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity.closeAll();
     }
 
     private void onPick(AccountPickerPresenter.PickerItem item) {
@@ -311,8 +307,9 @@ public class AccountPickerActivity extends MotherActivity {
                     break;
                 case AccountPickerPresenter.KIND_KIDS:
                     setCircleColor(KIDS_COLOR);
-                    mLetter.setText("K");
-                    mLetter.setVisibility(View.VISIBLE);
+                    // MOD: official Kids logo instead of the letter avatar.
+                    mImage.setImageResource(R.drawable.ic_account_kids);
+                    mImage.setVisibility(View.VISIBLE);
                     break;
                 case AccountPickerPresenter.KIND_SETTINGS:
                     // MOD: gear card next to Add account.

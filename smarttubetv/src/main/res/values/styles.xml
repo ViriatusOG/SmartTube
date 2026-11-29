@@ -114,6 +114,10 @@
         <item name="cardDefaultBackground">@color/scheme_grey_card_background_dark</item>
         <item name="android:colorAccent" tools:targetApi="21">@color/semi_red</item>
     </style>
+    <!-- MOD: branded splash (matches splash_art background color) -->
+    <style name="App.Theme.Splash" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@drawable/splash_window_bg</item>
+    </style>
     <style name="App.Theme.DarkGrey.Browse" parent="App.Theme.Leanback.Browse">
         <item name="android:windowBackground">@color/scheme_grey_shelf_background_dark</item>
         <item name="brandColor">@color/scheme_grey_background_dark</item>

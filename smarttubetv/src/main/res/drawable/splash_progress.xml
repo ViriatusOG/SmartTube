@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: loading bar for the branded splash screen (red to white glow). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <corners android:radius="6dp" />
+            <solid android:color="#26FFFFFF" />
+            <size android:height="12dp" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <corners android:radius="6dp" />
+                <gradient
+                    android:angle="0"
+                    android:startColor="#FF2D20"
+                    android:centerColor="#FF6B5B"
+                    android:endColor="#FFFFFF" />
+                <size android:height="12dp" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

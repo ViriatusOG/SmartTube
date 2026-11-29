@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: theme window background so the branded splash shows from the very
+     first frame (launcher shows it as the starting window too). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="#0D1020" />
+    </item>
+    <item>
+        <bitmap
+            android:gravity="fill"
+            android:src="@drawable/splash_art" />
+    </item>
+    <item android:drawable="@drawable/splash_bottom_shade" />
+</layer-list>

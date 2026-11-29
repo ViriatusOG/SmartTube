@@ -38,6 +38,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MotherActivity extends FragmentActivity {
+    // MOD: every screen registers here so "quit the app" (Back on the account
+    // picker) can close all of them at once.
+    private static final java.util.Set<MotherActivity> sInstances =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    /** MOD: finish every live screen (used when quitting from the account picker). */
+    public static void closeAll() {
+        for (MotherActivity activity : new java.util.ArrayList<>(sInstances)) {
+            try {
+                activity.finish();
+            } catch (Exception ignored) {
+                // Activity already gone.
+            }
+        }
+    }
     private static final String TAG = MotherActivity.class.getSimpleName();
     private static final float DEFAULT_DENSITY = 2.0f; // xhdpi
     private static final float DEFAULT_WIDTH = 1920f; // xhdpi
@@ -70,6 +85,9 @@ public class MotherActivity extends FragmentActivity {
         //    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         //}
         super.onCreate(savedInstanceState);
+
+        // MOD: track live screens for closeAll().
+        sInstances.add(this);
 
         Log.d(TAG, "Starting %s...", this.getClass().getSimpleName());
 
@@ -232,6 +250,9 @@ public class MotherActivity extends FragmentActivity {
 
     @Override
     protected void onDestroy() {
+        // MOD: track live screens for closeAll().
+        sInstances.remove(this);
+
         if (mScreensaverManager != null) {
             mScreensaverManager.cleanup();
         }

@@ -196,12 +196,6 @@ public class AccountPickerActivity extends MotherActivity {
             return;
         }
 
-        if (item.kind == AccountPickerPresenter.KIND_SETTINGS) {
-            // MOD: gear card = same Manage accounts sheet as Menu (PINs + global Settings PIN).
-            mPresenter.showManageDialog(this, this::loadItems);
-            return;
-        }
-
         mPresenter.unlockAndPick(this, item, () -> {
             mPicked = true;
             mPresenter.onPicked();

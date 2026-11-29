@@ -153,12 +153,8 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
         add.label = getContext().getString(R.string.account_add);
         items.add(add);
 
-        // MOD: gear card to the right of Add account; opens the same
-        // "Manage accounts" sheet as Menu (per-profile PINs + global Settings PIN).
-        PickerItem settings = new PickerItem();
-        settings.kind = KIND_SETTINGS;
-        settings.label = getContext().getString(R.string.account_settings);
-        items.add(settings);
+        // MOD: the Settings gear card was removed; the Manage pill under the
+        // cards opens the same sheet (the gear duplicated it).
 
         callback.onItems(items);
     }

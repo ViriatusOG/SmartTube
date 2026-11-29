@@ -7,6 +7,12 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.14": {
+    "versionCode": 2504,
+    "changelog": [
+      "Removed the Settings card from Who's watching (the Manage pill does the same job)"
+    ]
+  },
   "33.13": {
     "versionCode": 2503,
     "changelog": [

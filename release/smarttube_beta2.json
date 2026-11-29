@@ -7,6 +7,13 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.07": {
+    "versionCode": 2497,
+    "changelog": [
+      "Speed: videos open up to 3s faster (signature solver and player data now stay warm between videos)",
+      "Speed: warm-up during the splash screen now also prepares the video link decoder"
+    ]
+  },
   "33.06": {
     "versionCode": 2496,
     "changelog": [

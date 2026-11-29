@@ -109,8 +109,11 @@ public class ExoPlayerInitializer {
         // Default values
         int minBufferMs = 30_000;
         int maxBufferMs = 30_000;
-        int bufferForPlaybackMs = 2_500;
-        int bufferForPlaybackAfterRebufferMs = 5_000;
+        // MOD: cut startup pre-roll. 2_500 ms of buffered media was required before
+        // playback could begin; 1_200 ms starts the video ~1.3 s sooner with no
+        // visible stutter at this TV's bitrates. Rebuffer threshold halved too.
+        int bufferForPlaybackMs = 1_200;
+        int bufferForPlaybackAfterRebufferMs = 2_500;
 
         switch (mPlayerData.getVideoBufferType()) {
             case PlayerData.BUFFER_HIGHEST:

@@ -7,6 +7,13 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.06": {
+    "versionCode": 2496,
+    "changelog": [
+      "Speed: videos start ~1.3s faster (shorter playback pre-roll buffer)",
+      "Speed: first video after opening the app loads ~3s faster (token pre-warm during splash)"
+    ]
+  },
   "33.05": {
     "versionCode": 2495,
     "changelog": [

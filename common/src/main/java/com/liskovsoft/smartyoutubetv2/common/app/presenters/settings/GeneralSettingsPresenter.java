@@ -109,6 +109,9 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
         }
 
         settingsPresenter.appendCheckedCategory(getContext().getString(R.string.side_panel_sections), options);
+
+        // MOD: discoverability hint for the existing hold-OK reorder gesture
+        settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.section_order_hint)));
     }
 
     private void appendHideContent(AppDialogPresenter settingsPresenter) {

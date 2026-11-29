@@ -7,6 +7,12 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "32.90": {
+    "versionCode": 2480,
+    "changelog": [
+      "Settings: added a tip in Set-up sections on how to move sections (hold OK in the menu)"
+    ]
+  },
   "32.89": {
     "versionCode": 2479,
     "changelog": [

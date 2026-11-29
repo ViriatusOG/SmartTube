@@ -7,6 +7,13 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "32.88": {
+    "versionCode": 2478,
+    "changelog": [
+      "Menu: settings tiles fully fit the screen (no cut off last column)",
+      "Menu: Auto Frame Rate tile now shows an icon instead of the AFR badge"
+    ]
+  },
   "32.87": {
     "versionCode": 2477,
     "changelog": [

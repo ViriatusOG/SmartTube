@@ -1,0 +1,26 @@
+{
+  "package": {
+    "downloadUrlList_arm64-v8a": [
+      "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
+    ],
+    "downloadUrlList": [
+      "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
+    ]
+  },
+  "32.86": {
+    "versionCode": 2476,
+    "changelog": [
+      "PIN pad: protect the account with an on-screen PIN instead of a password",
+      "Friendly network error card with Retry instead of a raw stack trace",
+      "Search: OK now submits the query directly",
+      "Player: deterministic focus when the controls re-appear",
+      "SponsorBlock: color legend when the seek bar is focused"
+    ]
+  },
+  "32.85": {
+    "versionCode": 2475,
+    "changelog": [
+      "Fork baseline (upstream 32.85)"
+    ]
+  }
+}

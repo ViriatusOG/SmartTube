@@ -356,16 +356,9 @@ public class AccountPickerActivity extends MotherActivity {
                     && item.kind != AccountPickerPresenter.KIND_SETTINGS;
             mLock.setVisibility(locked ? View.VISIBLE : View.GONE);
 
-            // Chips that describe the mode (not the PIN) stay under the card.
-            if (item.kind == AccountPickerPresenter.KIND_GUEST) {
-                mChip.setVisibility(View.VISIBLE);
-                mChip.setText(R.string.chip_nothing_saved);
-            } else if (item.kind == AccountPickerPresenter.KIND_KIDS && !item.hasPin) {
-                mChip.setVisibility(View.VISIBLE);
-                mChip.setText(R.string.chip_kids_only);
-            } else {
-                mChip.setVisibility(View.GONE);
-            }
+            // MOD: the "Kids only" / "Nothing saved" chips were removed at the
+            // user's request; PINs are shown as the orange lock badge above.
+            mChip.setVisibility(View.GONE);
         }
 
         private void setCircleColor(int color) {

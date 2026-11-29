@@ -7,6 +7,12 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.11": {
+    "versionCode": 2501,
+    "changelog": [
+      "Removed the \"Kids only\" and \"Nothing saved\" labels under the Kids and Guest cards"
+    ]
+  },
   "33.10": {
     "versionCode": 2500,
     "changelog": [

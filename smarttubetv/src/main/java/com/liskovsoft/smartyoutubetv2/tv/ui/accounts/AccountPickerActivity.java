@@ -49,6 +49,9 @@ public class AccountPickerActivity extends MotherActivity {
     private AccountPickerPresenter mPresenter;
     private Adapter mAdapter;
     private HorizontalGridView mGrid;
+    private View mManagePill;
+    private TextView mPillText;
+    private ImageView mPillIcon;
     private boolean mPicked;
     // MOD: the only live picker (see raiseIfNeeded()).
     private static AccountPickerActivity sInstance;
@@ -72,6 +75,17 @@ public class AccountPickerActivity extends MotherActivity {
         mGrid = findViewById(R.id.accounts_grid);
         mAdapter = new Adapter();
         mGrid.setAdapter(mAdapter);
+
+        // MOD: Plex-style "Manage" pill under the cards (same sheet as Menu key).
+        mManagePill = findViewById(R.id.manage_pill);
+        mPillText = findViewById(R.id.manage_pill_text);
+        mPillIcon = findViewById(R.id.manage_pill_icon);
+        mManagePill.setOnClickListener(v -> mPresenter.showManageDialog(this, this::loadItems));
+        mManagePill.setOnFocusChangeListener((v, hasFocus) -> {
+            int color = hasFocus ? 0xFF111111 : 0xFFFFFFFF;
+            mPillText.setTextColor(color);
+            mPillIcon.setColorFilter(color);
+        });
 
         loadItems();
     }
@@ -133,7 +147,12 @@ public class AccountPickerActivity extends MotherActivity {
                 }
             }
             int focusIndex = index;
-            mGrid.post(() -> mGrid.setSelectedPosition(focusIndex));
+            mGrid.post(() -> {
+                // MOD: don't steal focus from the Manage pill after a refresh.
+                if (mManagePill == null || !mManagePill.hasFocus()) {
+                    mGrid.setSelectedPosition(focusIndex);
+                }
+            });
         });
     }
 
@@ -264,6 +283,7 @@ public class AccountPickerActivity extends MotherActivity {
         private final TextView mLetter;
         private final TextView mName;
         private final TextView mChip;
+        private final ImageView mLock;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -273,6 +293,7 @@ public class AccountPickerActivity extends MotherActivity {
             mLetter = itemView.findViewById(R.id.avatar_letter);
             mName = itemView.findViewById(R.id.account_name);
             mChip = itemView.findViewById(R.id.account_chip);
+            mLock = itemView.findViewById(R.id.avatar_lock);
 
             itemView.setOnFocusChangeListener((v, hasFocus) -> {
                 float scale = hasFocus ? 1.07f : 1.0f;
@@ -329,26 +350,21 @@ public class AccountPickerActivity extends MotherActivity {
                     break;
             }
 
-            if ((item.kind == AccountPickerPresenter.KIND_ACCOUNT && !item.hasPin)
-                    || item.kind == AccountPickerPresenter.KIND_ADD
-                    || item.kind == AccountPickerPresenter.KIND_SETTINGS) {
-                mChip.setVisibility(View.GONE);
-            } else {
-                mChip.setVisibility(View.VISIBLE);
+            // MOD: Plex-style orange lock badge replaces the "PIN" chip.
+            boolean locked = item.hasPin
+                    && item.kind != AccountPickerPresenter.KIND_ADD
+                    && item.kind != AccountPickerPresenter.KIND_SETTINGS;
+            mLock.setVisibility(locked ? View.VISIBLE : View.GONE);
 
-                switch (item.kind) {
-                    case AccountPickerPresenter.KIND_GUEST:
-                        mChip.setText(R.string.chip_nothing_saved);
-                        break;
-                    case AccountPickerPresenter.KIND_KIDS:
-                        mChip.setText(item.hasPin
-                                ? getString(R.string.chip_pin)
-                                : getString(R.string.chip_kids_only));
-                        break;
-                    default:
-                        mChip.setText(R.string.chip_pin);
-                        break;
-                }
+            // Chips that describe the mode (not the PIN) stay under the card.
+            if (item.kind == AccountPickerPresenter.KIND_GUEST) {
+                mChip.setVisibility(View.VISIBLE);
+                mChip.setText(R.string.chip_nothing_saved);
+            } else if (item.kind == AccountPickerPresenter.KIND_KIDS && !item.hasPin) {
+                mChip.setVisibility(View.VISIBLE);
+                mChip.setText(R.string.chip_kids_only);
+            } else {
+                mChip.setVisibility(View.GONE);
             }
         }
 

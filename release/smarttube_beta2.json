@@ -7,6 +7,12 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.10": {
+    "versionCode": 2500,
+    "changelog": [
+      "\"Who's watching\" refresh: round focus ring around profiles, orange lock badges on PIN-protected profiles, Manage button under the cards"
+    ]
+  },
   "33.09": {
     "versionCode": 2499,
     "changelog": [

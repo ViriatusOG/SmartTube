@@ -16,7 +16,7 @@
             android:id="@+id/picker_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="96dp"
+            android:layout_marginTop="56dp"
             android:text="@string/who_is_watching"
             android:textColor="#FFFFFF"
             android:textSize="34sp"
@@ -25,7 +25,7 @@
         <androidx.leanback.widget.HorizontalGridView
             android:id="@+id/accounts_grid"
             android:layout_width="match_parent"
-            android:layout_height="320dp"
+            android:layout_height="300dp"
             android:layout_marginTop="20dp"
             android:clipChildren="false"
             android:clipToPadding="false"
@@ -36,6 +36,39 @@
             android:paddingEnd="80dp"
             app:fastScrollEnabled="false"
             app:focusOutEnd="true" />
+
+        <!-- MOD: Plex-style "Manage" pill (opens the same sheet as the Menu key) -->
+        <LinearLayout
+            android:id="@+id/manage_pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/manage_pill_bg"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="22dp"
+            android:paddingBottom="9dp">
+
+            <ImageView
+                android:id="@+id/manage_pill_icon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_edit_pencil" />
+
+            <TextView
+                android:id="@+id/manage_pill_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/picker_manage"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/picker_hint"

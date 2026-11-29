@@ -206,8 +206,14 @@ public class LeanbackListPreferenceDialogFragment extends LeanbackPreferenceDial
             });
 
             // Modified. Remove other views.
-            ViewGroup parent = (ViewGroup) verticalGridView.getParent();
-            parent.removeView(verticalGridView);
+            // Keep the list for checkbox list dialogs (plain MultiSelectListPreference, e.g.
+            // Settings -> Set-up sections): the message there is a tip shown above the entries.
+            // Long-text dialogs use StringListPreference and still drop the dummy list.
+            boolean keepListView = getPreference().getClass() == MultiSelectListPreference.class;
+            if (!keepListView) {
+                ViewGroup parent = (ViewGroup) verticalGridView.getParent();
+                parent.removeView(verticalGridView);
+            }
         }
 
         return view;

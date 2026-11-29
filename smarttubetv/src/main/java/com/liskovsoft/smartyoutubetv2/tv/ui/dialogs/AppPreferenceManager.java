@@ -163,6 +163,11 @@ public class AppPreferenceManager {
 
         initMultiSelectListPreference(category, pref);
 
+        // MOD: show category message (e.g. a tip) in the submenu dialog header
+        if (category.message != null) {
+            pref.setDialogMessage(category.message);
+        }
+
         return pref;
     }
 

@@ -72,4 +72,6 @@ public class OptionCategory {
     public final int type;
     public final CharSequence title;
     public final List<OptionItem> options;
+    // MOD: optional message shown inside the category's submenu dialog
+    public CharSequence message;
 }

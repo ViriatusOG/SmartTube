@@ -7,6 +7,13 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.09": {
+    "versionCode": 2499,
+    "changelog": [
+      "Fixed: accounts no longer change position on the \"Who's watching\" screen",
+      "Kids card now sits right after your accounts (before Guest)"
+    ]
+  },
   "33.08": {
     "versionCode": 2498,
     "changelog": [

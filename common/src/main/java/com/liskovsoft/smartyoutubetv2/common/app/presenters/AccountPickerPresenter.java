@@ -134,18 +134,19 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
             }
         }
 
-        PickerItem guest = new PickerItem();
-        guest.kind = KIND_GUEST;
-        guest.label = getContext().getString(R.string.account_guest);
-        guest.profileId = AccountsData.PROFILE_GUEST;
-        items.add(guest);
-
+        // MOD: fixed card order after the accounts: Kids, Guest, Add account, Settings.
         PickerItem kids = new PickerItem();
         kids.kind = KIND_KIDS;
         kids.label = getContext().getString(R.string.account_kids);
         kids.profileId = AccountsData.PROFILE_KIDS;
         kids.hasPin = data.getPassword(AccountsData.PROFILE_KIDS) != null;
         items.add(kids);
+
+        PickerItem guest = new PickerItem();
+        guest.kind = KIND_GUEST;
+        guest.label = getContext().getString(R.string.account_guest);
+        guest.profileId = AccountsData.PROFILE_GUEST;
+        items.add(guest);
 
         PickerItem add = new PickerItem();
         add.kind = KIND_ADD;

@@ -47,9 +47,13 @@ public class TwoStateAction extends MultiAction {
         Drawable[] drawables = new Drawable[2];
         // NOTE: works with any drawable type (png, vector), unlike the old
         // BitmapDrawable cast + manual bitmap recolor.
+        // MOD FIX: inflate two independent drawable instances. Calling mutate() on a
+        // cached resource drawable can return the very same instance, so tinting the
+        // on-state leaked into the off-state and every toggle looked permanently red.
         Drawable offDrawable = ContextCompat.getDrawable(context, offIconResId);
+        Drawable onDrawable = ContextCompat.getDrawable(context, offIconResId);
         drawables[INDEX_OFF] = offDrawable;
-        drawables[INDEX_ON] = offDrawable == null ? null : tintedCopy(offDrawable, highlightColor);
+        drawables[INDEX_ON] = onDrawable == null ? null : tintedCopy(onDrawable, highlightColor);
         setDrawables(drawables);
 
         String[] labels = new String[drawables.length];

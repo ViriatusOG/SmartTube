@@ -7,6 +7,13 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.03": {
+    "versionCode": 2493,
+    "changelog": [
+      "Fixed: player toggle icons no longer look activated (red) when they are off",
+      "Fixed: removed the SponsorBlock color legend text under the seek bar"
+    ]
+  },
   "33.02": {
     "versionCode": 2492,
     "changelog": [

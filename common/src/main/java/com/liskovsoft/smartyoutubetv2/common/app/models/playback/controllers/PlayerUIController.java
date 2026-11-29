@@ -1076,6 +1076,30 @@ public class PlayerUIController extends BasePlayerController {
 
         getPlayerData().setPlaybackMode(nextMode);
         getPlayer().setButtonState(R.id.action_repeat, nextMode);
+
+        // MOD: name the mode that was just selected. The repeat button is a cycle, so a
+        // highlighted (red) icon alone gave no indication of which mode is active.
+        MessageHelpers.showMessage(getContext(), getRepeatModeTitleRes(nextMode));
+    }
+
+    private static int getRepeatModeTitleRes(int mode) {
+        switch (mode) {
+            case PlayerConstants.PLAYBACK_MODE_PAUSE:
+                return R.string.repeat_mode_pause;
+            case PlayerConstants.PLAYBACK_MODE_CLOSE:
+                return R.string.repeat_mode_none;
+            case PlayerConstants.PLAYBACK_MODE_ONE:
+                return R.string.repeat_mode_one;
+            case PlayerConstants.PLAYBACK_MODE_SHUFFLE:
+                return R.string.repeat_mode_shuffle;
+            case PlayerConstants.PLAYBACK_MODE_LIST:
+                return R.string.repeat_mode_pause_alt;
+            case PlayerConstants.PLAYBACK_MODE_REVERSE_LIST:
+                return R.string.repeat_mode_reverse_list;
+            case PlayerConstants.PLAYBACK_MODE_ALL:
+            default:
+                return R.string.repeat_mode_all;
+        }
     }
 
     private void showPlaybackModeDialog() {

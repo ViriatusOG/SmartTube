@@ -1,7 +1,10 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.main;
 
+import android.animation.ObjectAnimator;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.animation.LinearInterpolator;
+import android.widget.ProgressBar;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SplashView;
@@ -13,6 +16,7 @@ public class SplashActivity extends MotherActivity implements SplashView {
     private static final long SPLASH_MIN_MS = 1_800;
     private Intent mNewIntent;
     private SplashPresenter mPresenter;
+    private ObjectAnimator mProgressAnimator;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -20,6 +24,14 @@ public class SplashActivity extends MotherActivity implements SplashView {
 
         // MOD: branded splash instead of a black screen while the app initializes.
         setContentView(R.layout.activity_splash);
+
+        // MOD: fill the bar once (0 -> 100%) across the splash window instead of the
+        // old indeterminate loop that restarted from 0 and looked like a second load.
+        ProgressBar progressBar = findViewById(R.id.splash_progress_bar);
+        mProgressAnimator = ObjectAnimator.ofInt(progressBar, "progress", 0, 100);
+        mProgressAnimator.setDuration(SPLASH_MIN_MS);
+        mProgressAnimator.setInterpolator(new LinearInterpolator());
+        mProgressAnimator.start();
 
         mNewIntent = getIntent();
 
@@ -46,6 +58,9 @@ public class SplashActivity extends MotherActivity implements SplashView {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (mProgressAnimator != null) {
+            mProgressAnimator.cancel();
+        }
         mPresenter.onViewDestroyed();
     }
 

@@ -7,6 +7,12 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.05": {
+    "versionCode": 2495,
+    "changelog": [
+      "Fixed: splash loading bar no longer restarts and fills a second time"
+    ]
+  },
   "33.04": {
     "versionCode": 2494,
     "changelog": [

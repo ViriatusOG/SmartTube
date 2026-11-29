@@ -26,13 +26,17 @@
         android:gravity="center_horizontal"
         android:orientation="vertical">
 
+        <!-- MOD: determinate fill driven by the activity; the old indeterminate
+             loop visibly refilled from 0% before the picker appeared. -->
         <ProgressBar
+            android:id="@+id/splash_progress_bar"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="340dp"
             android:layout_height="12dp"
-            android:indeterminate="true"
-            android:indeterminateDrawable="@drawable/splash_progress"
-            android:indeterminateDuration="1600" />
+            android:indeterminate="false"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/splash_progress" />
 
         <TextView
             android:layout_width="wrap_content"

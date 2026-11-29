@@ -7,6 +7,18 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.02": {
+    "versionCode": 2492,
+    "changelog": [
+      "Beta wordmark placed under TUBE on the app icon and home screen tile"
+    ]
+  },
+  "33.01": {
+    "versionCode": 2491,
+    "changelog": [
+      "Beta app icon and home screen tile now show the Beta wordmark"
+    ]
+  },
   "33.00": {
     "versionCode": 2490,
     "changelog": [

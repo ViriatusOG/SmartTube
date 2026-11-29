@@ -22,6 +22,8 @@ public class AccountsData implements AccountChangeListener {
     private final AppPrefs mAppPrefs;
     private boolean mIsSelectAccountOnBootEnabled;
     private boolean mIsPasswordAccepted;
+    // MOD: account name whose upcoming onAccountChanged shouldn't re-lock
+    private String mSkipAcceptedResetFor;
     private String mSelectedProfile;
     private final Map<String, PasswordItem> mPasswords = new HashMap<>();
 
@@ -136,6 +138,12 @@ public class AccountsData implements AccountChangeListener {
         mIsPasswordAccepted = accepted;
     }
 
+    // MOD: Marks the account the picker just authenticated (PIN entered or no
+    // PIN set), so the async onAccountChanged callback doesn't lock it again.
+    public void skipNextAcceptedReset(String accountName) {
+        mSkipAcceptedResetFor = accountName;
+    }
+
     private void restoreState() {
         String data = mAppPrefs.getData(ACCOUNTS_DATA);
 
@@ -171,6 +179,16 @@ public class AccountsData implements AccountChangeListener {
 
     @Override
     public void onAccountChanged(Account account) {
+        String name = account != null ? account.getName() : null;
+
+        // MOD: picker-originated switch - already authenticated, keep it open.
+        if (Helpers.equals(name, mSkipAcceptedResetFor)) {
+            mSkipAcceptedResetFor = null;
+            mIsPasswordAccepted = true;
+            return;
+        }
+
+        mSkipAcceptedResetFor = null;
         mIsPasswordAccepted = false;
     }
 }

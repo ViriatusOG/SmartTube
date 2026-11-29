@@ -123,7 +123,9 @@ public class SplashPresenter extends BasePresenter<SplashView> {
 
         // MOD: replaced by the "Who's watching?" screen
         // showAccountSelectionIfNeeded(); // should be placed after Intent chain
-        checkAccountPassword();
+        // MOD: checkAccountPassword() removed - it queued its own PIN dialog
+        // behind the picker, so locked accounts got asked for the PIN twice.
+        // The picker gates every launch now; the picker sets the accepted flag.
     }
 
     private void runBackgroundTasks() {
@@ -136,18 +138,6 @@ public class SplashPresenter extends BasePresenter<SplashView> {
 
     private void showAccountSelectionIfNeeded() {
         AccountSelectionPresenter.instance(getContext()).show();
-    }
-
-    private void checkAccountPassword() {
-        AccountsData data = AccountsData.instance(getContext());
-        // Block even if the password was accepted before
-        if (data.getAccountPassword() != null) {
-            data.setPasswordAccepted(false);
-            PlaybackPresenter.instance(getContext()).forceFinish();
-            // Let browse auto-open the PIN pad again for this launch
-            BrowsePresenter.instance(getContext()).resetPasswordPrompt();
-            BrowsePresenter.instance(getContext()).updateSections();
-        }
     }
 
     private void checkForUpdates() {

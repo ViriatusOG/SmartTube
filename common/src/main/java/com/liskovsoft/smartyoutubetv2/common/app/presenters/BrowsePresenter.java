@@ -1162,6 +1162,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        // MOD: The "Who's watching?" picker is the launch gate. Until the user
+        // has picked, don't lock Browse nor queue the PIN pad - otherwise that
+        // dialog surfaces over the home screen right after the picker unlock.
+        if (!AccountPickerPresenter.isPicked()) {
+            return;
+        }
+
         mSections.clear();
         appendToSections(getContext().getString(R.string.header_notifications), R.drawable.icon_notification, new PasswordError(getContext()));
 

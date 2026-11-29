@@ -76,6 +76,11 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
     }
 
     /** Called on cold start so the picker shows again on every launch. */
+    /** True once the user resolved the picker for the current app launch. */
+    public static boolean isPicked() {
+        return sPicked;
+    }
+
     public static void resetLatch() {
         sPicked = false;
         sContinuation = null;
@@ -187,6 +192,7 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
 
         switch (item.kind) {
             case KIND_ACCOUNT:
+                data.skipNextAcceptedReset(item.account.getName());
                 AccountSelectionPresenter.instance(context).selectAccount(item.account);
                 data.setSelectedProfile(item.account.getName());
                 // Just authenticated in the picker: don't let Browse ask again.
@@ -194,11 +200,13 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
                 break;
             case KIND_KIDS:
                 // Anonymous browsing; the Kids restriction itself builds on this flag.
+                data.skipNextAcceptedReset(null);
                 AccountSelectionPresenter.instance(context).selectAccount(null);
                 data.setSelectedProfile(AccountsData.PROFILE_KIDS);
                 break;
             case KIND_GUEST:
             default:
+                data.skipNextAcceptedReset(null);
                 AccountSelectionPresenter.instance(context).selectAccount(null);
                 data.setSelectedProfile(AccountsData.PROFILE_GUEST);
                 break;

@@ -7,6 +7,13 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "32.93": {
+    "versionCode": 2483,
+    "changelog": [
+      "Fix: the focused profile on \"Who's watching?\" is no longer cut off at the top",
+      "Fix: locked accounts ask for the PIN once, not twice (removed the duplicate prompt over the home screen)"
+    ]
+  },
   "32.92": {
     "versionCode": 2482,
     "changelog": [

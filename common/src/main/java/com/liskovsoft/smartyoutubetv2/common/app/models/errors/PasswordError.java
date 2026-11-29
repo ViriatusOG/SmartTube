@@ -18,11 +18,18 @@ public class PasswordError implements ErrorFragmentData {
 
     @Override
     public String getMessage() {
-        return null;
+        // MOD: explain the state instead of showing a title-less box
+        return mContext.getString(R.string.msg_pin_protected);
     }
 
     @Override
     public String getActionText() {
         return mContext.getString(R.string.enter_account_password);
+    }
+
+    @Override
+    public int getIconRes() {
+        // MOD: lock artwork instead of reusing the sad cloud
+        return R.drawable.ic_error_lock;
     }
 }

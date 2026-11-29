@@ -18,6 +18,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.VideoActionPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AccountSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
@@ -65,10 +66,26 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         super.onViewInitialized();
 
         if (!AccountsData.instance(getContext()).isPasswordAccepted()) {
-            getView().finishReally();
+            // Ask for the PIN instead of dying silently:
+            // correct PIN continues the search, cancel closes the screen.
+            AccountSettingsPresenter.instance(getContext()).showCheckPasswordDialog(() -> {
+                if (getView() == null || getContext() == null) {
+                    return;
+                }
+
+                if (AccountsData.instance(getContext()).isPasswordAccepted()) {
+                    continueSearch();
+                } else {
+                    getView().finishReally();
+                }
+            });
             return;
         }
 
+        continueSearch();
+    }
+
+    private void continueSearch() {
         getView().setTagsProvider(new MediaServiceSearchTagProvider(getSearchData().isSearchHistoryDisabled()));
 
         startSearchInt();

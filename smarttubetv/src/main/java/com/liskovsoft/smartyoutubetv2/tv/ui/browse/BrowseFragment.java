@@ -1,12 +1,20 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
+import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -94,9 +102,64 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View root = super.onCreateView(inflater, container, savedInstanceState);
 
+        // MOD: subtle hint that the sidebar hides behind the left edge
+        addSidebarAffordance((ViewGroup) root);
+
+        // MOD: labeled spinner instead of the lone spinner in the middle of a black screen
+        mProgressBarManager.setProgressBarView(createLabeledSpinner((ViewGroup) root));
         mProgressBarManager.setRootView((ViewGroup) root);
 
         return root;
+    }
+
+    private void addSidebarAffordance(ViewGroup root) {
+        Context context = root.getContext();
+        float density = context.getResources().getDisplayMetrics().density;
+
+        ImageView chevron = new ImageView(context);
+        chevron.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_chevron_left));
+        chevron.setBackgroundResource(R.drawable.sidebar_affordance);
+        chevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        chevron.setAlpha(0.65f);
+        chevron.setFocusable(false);
+
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                (int) (26 * density), (int) (110 * density));
+        params.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
+        root.addView(chevron, params);
+    }
+
+    private View createLabeledSpinner(ViewGroup root) {
+        Context context = root.getContext();
+        float density = context.getResources().getDisplayMetrics().density;
+
+        LinearLayout spinner = new LinearLayout(context);
+        spinner.setOrientation(LinearLayout.VERTICAL);
+        spinner.setGravity(Gravity.CENTER);
+
+        ProgressBar progressBar = new ProgressBar(context, null, android.R.attr.progressBarStyleLarge);
+        progressBar.setIndeterminate(true);
+        progressBar.setIndeterminateDrawable(ContextCompat.getDrawable(context, R.drawable.progress_large_holo));
+
+        TextView label = new TextView(context);
+        label.setText(R.string.loading);
+        label.setTextColor(0xFF9E9E9E);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        label.setGravity(Gravity.CENTER);
+
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        labelParams.topMargin = (int) (12 * density);
+
+        spinner.addView(progressBar);
+        spinner.addView(label, labelParams);
+
+        FrameLayout.LayoutParams spinnerParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        spinnerParams.gravity = Gravity.CENTER;
+        root.addView(spinner, spinnerParams);
+
+        return spinner;
     }
 
     @Override
@@ -210,11 +273,19 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 Presenter presenter = mPresenterMap.get(o.hashCode());
 
                 if (presenter == null) {
-                    presenter = new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o));
+                    presenter = new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o), isSettingsHeader(o));
                     mPresenterMap.put(o.hashCode(), presenter);
                 }
 
                 return presenter;
+            }
+
+            private boolean isSettingsHeader(Object o) {
+                if (o instanceof PageRow) {
+                    return ((SectionHeaderItem) ((PageRow) o).getHeaderItem()).getType() == BrowseSection.TYPE_SETTINGS_GRID;
+                }
+
+                return false;
             }
 
             private int getHeaderResId(Object o) {

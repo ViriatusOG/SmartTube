@@ -133,6 +133,8 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         if (data.getAccountPassword() != null) {
             data.setPasswordAccepted(false);
             PlaybackPresenter.instance(getContext()).forceFinish();
+            // Let browse auto-open the PIN pad again for this launch
+            BrowsePresenter.instance(getContext()).resetPasswordPrompt();
             BrowsePresenter.instance(getContext()).updateSections();
         }
     }

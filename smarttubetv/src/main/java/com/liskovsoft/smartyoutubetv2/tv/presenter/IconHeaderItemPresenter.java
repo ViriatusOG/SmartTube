@@ -29,11 +29,21 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     private float mUnselectedAlpha;
     private final int mResId;
     private final String mIconUrl;
+    private final boolean mWithSpacing;
     private Drawable mDefaultIcon;
 
     public IconHeaderItemPresenter(int resId, String iconUrl) {
+        this(resId, iconUrl, false);
+    }
+
+    /**
+     * @param withSpacing extra top spacing to visually group app-like items
+     *                    (e.g. Settings) apart from content sections.
+     */
+    public IconHeaderItemPresenter(int resId, String iconUrl, boolean withSpacing) {
         mResId = resId;
         mIconUrl = iconUrl;
+        mWithSpacing = withSpacing;
     }
 
     @Override
@@ -63,6 +73,10 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         View rootView = viewHolder.view;
         rootView.setFocusable(true);
 
+        if (mWithSpacing) {
+            applyTopSpacing(rootView);
+        }
+
         ImageView iconView = rootView.findViewById(R.id.header_icon);
         if (iconView != null) {
             if (mIconUrl != null) {
@@ -88,6 +102,26 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     @Override
     public void onUnbindViewHolder(Presenter.ViewHolder viewHolder) {
         // NOP
+    }
+
+    private void applyTopSpacing(View rootView) {
+        int[] originalPadding = (int[]) rootView.getTag();
+
+        if (originalPadding == null) {
+            originalPadding = new int[] {
+                    rootView.getPaddingLeft(),
+                    rootView.getPaddingTop(),
+                    rootView.getPaddingRight(),
+                    rootView.getPaddingBottom()
+            };
+            rootView.setTag(originalPadding);
+        }
+
+        float density = rootView.getResources().getDisplayMetrics().density;
+        int extraTop = (int) (18 * density);
+
+        rootView.setPadding(originalPadding[0], originalPadding[1] + extraTop,
+                originalPadding[2], originalPadding[3]);
     }
 
     // TODO: This is a temporary fix. Remove me when leanback onCreateViewHolder no longer sets the

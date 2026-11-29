@@ -35,6 +35,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMe
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.channelgroup.ChannelGroupServiceWrapper;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.SectionPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AccountSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
@@ -69,6 +70,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final Map<Integer, Callable<List<Video>>> mLocalGridMappings;
     private final Map<Integer, BrowseSection> mSectionsMapping;
     private final AppDataSourceManager mDataSourcePresenter;
+    private boolean mPasswordPromptShown;
     private final BrowseProcessorManager mBrowseProcessor;
     private final List<Disposable> mActions;
     private final Runnable mRefreshSection = this::refresh;
@@ -1162,6 +1164,25 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         mSections.clear();
         appendToSections(getContext().getString(R.string.header_notifications), R.drawable.icon_notification, new PasswordError(getContext()));
+
+        // Auto-open the PIN pad on locked launch: without it the screen shows
+        // one small box in a mostly empty view that reads like a crash.
+        // Once per lock arming - see resetPasswordPrompt().
+        if (!mPasswordPromptShown) {
+            mPasswordPromptShown = true;
+            Utils.postDelayed(() -> {
+                Context context = getContext();
+
+                if (context != null && !AccountsData.instance(context).isPasswordAccepted()) {
+                    AccountSettingsPresenter.instance(context).showCheckPasswordDialog();
+                }
+            }, 750);
+        }
+    }
+
+    /** Called when the account gets (re-)locked so the PIN pad auto-opens again. */
+    public void resetPasswordPrompt() {
+        mPasswordPromptShown = false;
     }
 
     private void createPinnedMapping(Video item) {

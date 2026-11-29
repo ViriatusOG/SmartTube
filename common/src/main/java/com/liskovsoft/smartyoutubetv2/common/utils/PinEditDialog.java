@@ -34,6 +34,13 @@ public class PinEditDialog {
     }
 
     public static void showPin(Context context, String dialogTitle, OnChange onChange, Runnable onDismiss) {
+        showPin(context, dialogTitle, onChange, onDismiss, null);
+    }
+
+    /**
+     * @param onForgot when not null, a "Forgot PIN?" button is shown below the pad.
+     */
+    public static void showPin(Context context, String dialogTitle, OnChange onChange, Runnable onDismiss, Runnable onForgot) {
         AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.PinDialog);
         LayoutInflater inflater = LayoutInflater.from(context);
         View contentView = inflater.inflate(R.layout.pin_edit_dialog, null);
@@ -83,6 +90,22 @@ public class PinEditDialog {
 
         Button backKey = contentView.findViewById(R.id.pin_key_back);
         backKey.setOnClickListener(v -> deleteDigit(pin, display));
+
+        Button forgotButton = contentView.findViewById(R.id.pin_forgot_button);
+
+        if (onForgot != null && forgotButton != null) {
+            forgotButton.setVisibility(View.VISIBLE);
+            forgotButton.setOnClickListener(v ->
+                    new AlertDialog.Builder(context, R.style.PinDialog)
+                            .setTitle(R.string.pin_forgot)
+                            .setMessage(R.string.pin_forgot_message)
+                            .setPositiveButton(R.string.pin_forgot_confirm, (dialog, which) -> {
+                                configDialog.dismiss();
+                                onForgot.run();
+                            })
+                            .setNegativeButton(R.string.pin_forgot_cancel, null)
+                            .show());
+        }
 
         updateDots(display, pin.length());
 

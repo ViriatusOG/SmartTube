@@ -153,4 +153,16 @@
                 android:visibility="invisible" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- Shown only on the unlock path: forgot-PIN escape -->
+    <Button
+        android:id="@+id/pin_forgot_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6sp"
+        android:paddingStart="16sp"
+        android:paddingEnd="16sp"
+        android:text="@string/pin_forgot"
+        android:textSize="14sp"
+        android:visibility="gone" />
 </LinearLayout>

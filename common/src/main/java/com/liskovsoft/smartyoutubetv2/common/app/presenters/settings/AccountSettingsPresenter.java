@@ -230,9 +230,20 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
     }
 
     public void showCheckPasswordDialog() {
+        showCheckPasswordDialog(null);
+    }
+
+    /**
+     * Shows the PIN unlock dialog. {@code onDismiss} runs after the dialog closes,
+     * so callers can check {@code isPasswordAccepted()} to tell unlock from cancel.
+     */
+    public void showCheckPasswordDialog(Runnable onDismiss) {
         String password = AccountsData.instance(getContext()).getAccountPassword();
 
         if (password == null) {
+            if (onDismiss != null) {
+                onDismiss.run();
+            }
             return;
         }
 
@@ -247,6 +258,20 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
                         return true;
                     }
                     return false;
-                });
+                },
+                onDismiss,
+                this::removeForgottenPassword);
+    }
+
+    /**
+     * Forgot-PIN recovery: the only reset was clearing app data before,
+     * which also lost the account. Anyone who can reach the TV can do this
+     * anyway, so it stays inside the same trust boundary as the PIN itself.
+     */
+    private void removeForgottenPassword() {
+        AccountsData.instance(getContext()).setAccountPassword(null);
+        AccountsData.instance(getContext()).setPasswordAccepted(true);
+        BrowsePresenter.instance(getContext()).updateSections();
+        MessageHelpers.showMessage(getContext(), R.string.pin_removed);
     }
 }

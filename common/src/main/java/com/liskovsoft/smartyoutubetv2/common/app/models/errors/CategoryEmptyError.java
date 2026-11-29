@@ -80,4 +80,10 @@ public class CategoryEmptyError implements ErrorFragmentData {
 
         return mError != null && Helpers.startsWith(mError.getMessage(), "AuthError") ? mContext.getString(R.string.action_signin) : null;
     }
+
+    @Override
+    public int getIconRes() {
+        // MOD: alert artwork for network errors; other empty states keep the sad cloud
+        return mIsNetworkProblem ? R.drawable.ic_error_alert : 0;
+    }
 }

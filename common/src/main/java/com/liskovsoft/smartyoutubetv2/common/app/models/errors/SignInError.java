@@ -25,4 +25,10 @@ public class SignInError implements ErrorFragmentData {
     public String getActionText() {
         return mContext.getString(R.string.action_signin);
     }
+
+    @Override
+    public int getIconRes() {
+        // MOD: person artwork instead of the sad cloud shared with errors
+        return R.drawable.ic_error_person;
+    }
 }

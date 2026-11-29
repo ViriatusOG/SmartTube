@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.TextView;
@@ -255,6 +256,47 @@ public class PinEditDialogTest {
         ShadowLooper.idleMainLooper();
 
         assertEquals(1, dismissCalls.get());
+    }
+
+    @Test
+    public void forgotPinButtonHiddenWithoutCallback() {
+        PinEditDialog.showPin(mActivity, "Enter account PIN", pin -> true);
+
+        AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+        View forgot = dialog.findViewById(R.id.pin_forgot_button);
+        assertNotNull(forgot);
+        assertEquals(View.GONE, forgot.getVisibility());
+    }
+
+    @Test
+    public void forgotPinConfirmationRemovesPin() {
+        AtomicInteger removed = new AtomicInteger();
+        PinEditDialog.showPin(mActivity, "Enter account PIN", pin -> true, null, removed::incrementAndGet);
+
+        AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+        View forgot = dialog.findViewById(R.id.pin_forgot_button);
+        assertEquals(View.VISIBLE, forgot.getVisibility());
+
+        forgot.performClick();
+        ShadowLooper.idleMainLooper();
+
+        // Confirmation dialog on top of the PIN pad
+        AlertDialog confirm = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertNotEquals(dialog, confirm);
+
+        confirm.getButton(DialogInterface.BUTTON_NEGATIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("Keep PIN must not remove it", 0, removed.get());
+        assertTrue("Pad stays open after keeping the PIN", dialog.isShowing());
+
+        forgot.performClick();
+        ShadowLooper.idleMainLooper();
+        confirm = (AlertDialog) ShadowDialog.getLatestDialog();
+        confirm.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+
+        assertEquals(1, removed.get());
+        assertFalse("Pad closes once the PIN is removed", dialog.isShowing());
     }
 
     private static void pressDigit(Dialog dialog, int keyCode) {

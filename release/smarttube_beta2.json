@@ -7,6 +7,18 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "32.87": {
+    "versionCode": 2477,
+    "changelog": [
+      "PIN: opens automatically when the app launches locked",
+      "PIN: Forgot PIN? option on the PIN pad",
+      "Search: asks for the PIN instead of closing silently when locked",
+      "Player: clearer slider icon for the quality/settings button",
+      "Menu: settings grid now fits the screen; Settings grouped in the sidebar",
+      "Loading: labeled spinner instead of a lone spinner on account switch",
+      "Errors: distinct icons for signed out, PIN protected and network states"
+    ]
+  },
   "32.86": {
     "versionCode": 2476,
     "changelog": [

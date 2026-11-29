@@ -60,7 +60,12 @@ public class ErrorDialogFragment extends ErrorSupportFragment implements BrowseS
             return;
         }
 
-        if (mDialogData instanceof CategoryEmptyError || mDialogData instanceof SignInError) {
+        // MOD: distinct artwork per error state; only empty sections keep the sad cloud
+        int iconRes = mDialogData.getIconRes();
+
+        if (iconRes != 0) {
+            setImageDrawable(ContextCompat.getDrawable(getActivity(), iconRes));
+        } else if (mDialogData instanceof CategoryEmptyError || mDialogData instanceof SignInError) {
             setImageDrawable(ContextCompat.getDrawable(getActivity(), R.drawable.lb_ic_sad_cloud));
         }
 

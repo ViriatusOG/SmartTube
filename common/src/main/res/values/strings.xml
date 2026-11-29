@@ -647,6 +647,12 @@
     <string name="confirm_account_pin">Confirm account PIN</string>
     <string name="pin_incorrect">Incorrect PIN. Try again.</string>
     <string name="pin_mismatch">PINs don\'t match. Try again.</string>
+    <string name="pin_forgot">Forgot PIN?</string>
+    <string name="pin_forgot_message">This removes the PIN from your account. You can set a new one later in Account settings.</string>
+    <string name="pin_forgot_confirm">Remove PIN</string>
+    <string name="pin_forgot_cancel">Keep PIN</string>
+    <string name="pin_removed">PIN removed</string>
+    <string name="msg_pin_protected">This account is protected with a PIN</string>
     <string name="show_connect_messages">Show connect messages</string>
     <string name="prefer_avc_over_vp9_desc">WARN: 1080p maximum</string>
     <string name="play_next">Play next</string>

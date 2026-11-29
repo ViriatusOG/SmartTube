@@ -1,9 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions;
 
 import android.content.Context;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.leanback.widget.PlaybackControlsRow.MultiAction;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
@@ -45,11 +45,11 @@ public class TwoStateAction extends MultiAction {
 
         mContext = context;
         Drawable[] drawables = new Drawable[2];
-        BitmapDrawable offDrawable = (BitmapDrawable) ContextCompat.getDrawable(context, offIconResId);
+        // NOTE: works with any drawable type (png, vector), unlike the old
+        // BitmapDrawable cast + manual bitmap recolor.
+        Drawable offDrawable = ContextCompat.getDrawable(context, offIconResId);
         drawables[INDEX_OFF] = offDrawable;
-        drawables[INDEX_ON] = offDrawable == null ? null
-                : new BitmapDrawable(context.getResources(),
-                ActionHelpers.createBitmap(offDrawable.getBitmap(), highlightColor));
+        drawables[INDEX_ON] = offDrawable == null ? null : tintedCopy(offDrawable, highlightColor);
         setDrawables(drawables);
 
         String[] labels = new String[drawables.length];
@@ -62,6 +62,12 @@ public class TwoStateAction extends MultiAction {
         setIndex(INDEX_OFF); // default state
 
         mEnableLongPressMsg = enableLongPressMsg;
+    }
+
+    private static Drawable tintedCopy(Drawable drawable, int color) {
+        Drawable tinted = drawable.mutate();
+        DrawableCompat.setTint(tinted, color);
+        return tinted;
     }
 
     @Override

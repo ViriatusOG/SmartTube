@@ -7,6 +7,15 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "32.96": {
+    "versionCode": 2486,
+    "changelog": [
+      "New SmartTube splash screen while the app starts (no more black screen)",
+      "Official Kids logo on the Who's watching card and in the sidebar",
+      "New SmartTube app icon and launcher banner",
+      "Fixed: Back on the profile switcher no longer drops you back into the account you just left (press Back twice to quit)"
+    ]
+  },
   "32.95": {
     "versionCode": 2485,
     "changelog": [

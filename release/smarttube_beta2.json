@@ -7,6 +7,13 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "32.97": {
+    "versionCode": 2487,
+    "changelog": [
+      "New SmartTube splash screen artwork",
+      "New SmartTube app icon and launcher banner (matching the splash)"
+    ]
+  },
   "32.96": {
     "versionCode": 2486,
     "changelog": [

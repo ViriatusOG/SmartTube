@@ -7,6 +7,13 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "32.89": {
+    "versionCode": 2479,
+    "changelog": [
+      "Fix: settings tiles restored to their original size (no more truncated names)",
+      "Fix: left edge hint is now just a small arrow and hides while the menu is open"
+    ]
+  },
   "32.88": {
     "versionCode": 2478,
     "changelog": [

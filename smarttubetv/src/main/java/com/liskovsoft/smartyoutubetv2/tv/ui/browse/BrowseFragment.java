@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -64,6 +65,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private boolean mIsFragmentCreated;
     private boolean mFocusOnContent;
     private CrashRestorer mCrashRestorer;
+    // MOD: sidebar chevron hint
+    private ImageView mSidebarChevron;
+    private ViewTreeObserver.OnGlobalLayoutListener mChevronSyncListener;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -116,17 +120,29 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         Context context = root.getContext();
         float density = context.getResources().getDisplayMetrics().density;
 
+        // MOD: bare chevron hint (no background plate); hidden while the sidebar is on screen
         ImageView chevron = new ImageView(context);
         chevron.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_chevron_left));
-        chevron.setBackgroundResource(R.drawable.sidebar_affordance);
         chevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        chevron.setAlpha(0.65f);
+        chevron.setAlpha(0.5f);
         chevron.setFocusable(false);
+        chevron.setVisibility(View.GONE);
 
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                (int) (26 * density), (int) (110 * density));
+                (int) (28 * density), (int) (64 * density));
         params.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
         root.addView(chevron, params);
+
+        mSidebarChevron = chevron;
+        mChevronSyncListener = this::syncSidebarChevron;
+        root.getViewTreeObserver().addOnGlobalLayoutListener(mChevronSyncListener);
+        syncSidebarChevron();
+    }
+
+    private void syncSidebarChevron() {
+        if (mSidebarChevron != null && isAdded()) {
+            mSidebarChevron.setVisibility(isShowingHeaders() ? View.GONE : View.VISIBLE);
+        }
     }
 
     private View createLabeledSpinner(ViewGroup root) {
@@ -512,6 +528,16 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void onDestroyView() {
+        // MOD: stop syncing the sidebar chevron hint
+        if (mChevronSyncListener != null) {
+            View root = getView();
+            if (root != null) {
+                root.getViewTreeObserver().removeOnGlobalLayoutListener(mChevronSyncListener);
+            }
+            mChevronSyncListener = null;
+            mSidebarChevron = null;
+        }
+
         mSectionFragmentFactory.cleanup();
 
         super.onDestroyView();

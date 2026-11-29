@@ -7,6 +7,12 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.12": {
+    "versionCode": 2502,
+    "changelog": [
+      "Profile names can now wrap to two lines so long names are no longer cut off on the Who's watching screen"
+    ]
+  },
   "33.11": {
     "versionCode": 2501,
     "changelog": [

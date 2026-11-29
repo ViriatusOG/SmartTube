@@ -57,16 +57,18 @@
         </FrameLayout>
     </FrameLayout>
 
+    <!-- MOD: names may now take two lines (17sp single line truncated
+         long display names like "Marianna Alexandra"). -->
     <TextView
         android:id="@+id/account_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textColor="#FFFFFF"
-        android:textSize="17sp" />
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/account_chip"

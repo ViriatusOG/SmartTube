@@ -39,10 +39,12 @@ import androidx.leanback.widget.PlaybackSeekUi;
 import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.RowPresenter;
 
+import com.liskovsoft.mediaserviceinterfaces.data.SponsorSegment;
 import com.liskovsoft.sharedutils.helpers.DateHelper;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegment;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.SponsorBlockData;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.SeekBar;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips.ControlButtonPresenterSelector;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.ControlBarPresenter.OnControlClickedListener;
@@ -115,6 +117,13 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         Object mSelectedItem;
         PlaybackControlsRow.PlayPauseAction mPlayPauseAction;
         int mThumbHeroIndex = -1;
+
+        // MOD: last focused part (progress bar or a control bar) for deterministic focus restore
+        View mLastFocusedPart;
+        // MOD: true if the progress bar shows SponsorBlock segments
+        boolean mHasSegments;
+        // MOD: transient SponsorBlock segment legend (non-focusable)
+        View mSegmentLegend;
 
         Client mSeekClient;
         boolean mInSeek;
@@ -442,6 +451,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
             mRemainingTimeFormat = rootView.getContext().getString(com.liskovsoft.smartyoutubetv2.tv.R.string.player_remaining_time);
             mAdditionalInfo = (ViewGroup) rootView.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.additional_info);
             mTimeInfo = (ViewGroup) rootView.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.time_info);
+            mSegmentLegend = rootView.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.segment_legend);
             mTopEdge = (ViewGroup) rootView.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.top_edge);
             mTopEdge.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
@@ -811,6 +821,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
 
         void setSeekBarSegments(List<SeekBarSegment> segments) {
             mProgressBar.setSegments(segments);
+            mHasSegments = segments != null && !segments.isEmpty();
         }
 
         void setPlay(boolean play) {
@@ -933,6 +944,76 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         mSecondaryControlsPresenter.setOnControlLongClickedListener(mOnControlLongClickedListener);
     }
 
+    // MOD: show the seek bar segment legend while the user focuses the seek bar
+    private static final long SEGMENT_LEGEND_VISIBLE_MS = 10_000;
+
+    private void showSeekBarLegendIfNeeded(ViewHolder vh) {
+        if (!vh.mHasSegments || vh.mSegmentLegend == null) {
+            return;
+        }
+
+        Context context = vh.view.getContext();
+        SponsorBlockData data = SponsorBlockData.instance(context);
+
+        if (!data.isColorMarkersEnabled()) {
+            return; // no color markers on the seek bar — nothing to explain
+        }
+
+        // NOTE: compact color=name pairs on purpose — the legend wraps to at most 2 lines
+        StringBuilder list = new StringBuilder();
+        for (String category : data.getAllCategories()) {
+            if (!data.isColorMarkerEnabled(category)) {
+                continue;
+            }
+
+            String entry = getSegmentLegendEntry(category);
+            if (entry == null) {
+                continue;
+            }
+
+            if (list.length() > 0) {
+                list.append(", ");
+            }
+            list.append(entry);
+        }
+
+        if (list.length() == 0) {
+            return;
+        }
+
+        // MOD: show as a transient non-focusable overlay — a toast only fits ~2 lines on TV
+        TextView legend = (TextView) vh.mSegmentLegend;
+        legend.setText(context.getString(
+                com.liskovsoft.smartyoutubetv2.tv.R.string.seekbar_segments_legend, list.toString()));
+        legend.setVisibility(View.VISIBLE);
+        legend.postDelayed(() -> legend.setVisibility(View.GONE), SEGMENT_LEGEND_VISIBLE_MS);
+    }
+
+    private static String getSegmentLegendEntry(String category) {
+        switch (category) {
+            case SponsorSegment.CATEGORY_SPONSOR:
+                return "green=sponsor";
+            case SponsorSegment.CATEGORY_INTRO:
+                return "cyan=intro";
+            case SponsorSegment.CATEGORY_OUTRO:
+                return "blue=outro";
+            case SponsorSegment.CATEGORY_SELF_PROMO:
+                return "yellow=self-promo";
+            case SponsorSegment.CATEGORY_INTERACTION:
+                return "magenta=subscribe";
+            case SponsorSegment.CATEGORY_MUSIC_OFF_TOPIC:
+                return "orange=music";
+            case SponsorSegment.CATEGORY_PREVIEW_RECAP:
+                return "lightblue=recap";
+            case SponsorSegment.CATEGORY_POI_HIGHLIGHT:
+                return "lightpink=bookmark";
+            case SponsorSegment.CATEGORY_FILLER:
+                return "violet=filler";
+            default:
+                return null;
+        }
+    }
+
     /**
      * @param descriptionPresenter Presenter for displaying item details.
      */
@@ -1008,7 +1089,15 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
 
             // player controls hidden
             vh.setControlsMode(ViewHolder.CONTROLS_MODE_FULL);
-            vh.mProgressBar.requestFocus();
+            // MOD: restore the last focused part instead of always the seek bar,
+            // so re-showing controls never hijacks focus into the seek bar
+            if (vh.mLastFocusedPart == vh.mControlsVh.view) {
+                vh.mControlsVh.mControlBar.requestFocus();
+            } else if (vh.mLastFocusedPart == vh.mSecondaryControlsVh.view) {
+                vh.mSecondaryControlsVh.mControlBar.requestFocus();
+            } else {
+                vh.mProgressBar.requestFocus();
+            }
         }
 
         // MOD: reset player focus
@@ -1057,6 +1146,24 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         vh.mSecondaryControlsVh = (ControlBarPresenter.ViewHolder) mSecondaryControlsPresenter
                 .onCreateViewHolder(vh.mSecondaryControlsDock);
         vh.mSecondaryControlsDock.addView(vh.mSecondaryControlsVh.view);
+
+        // MOD: track the last focused part so the controls reappear with deterministic focus
+        vh.mProgressBar.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) {
+                vh.mLastFocusedPart = vh.mProgressBar;
+                showSeekBarLegendIfNeeded(vh);
+            }
+        });
+        vh.mControlsVh.view.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) {
+                vh.mLastFocusedPart = vh.mControlsVh.view;
+            }
+        });
+        vh.mSecondaryControlsVh.view.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) {
+                vh.mLastFocusedPart = vh.mSecondaryControlsVh.view;
+            }
+        });
         ((PlaybackTransportRowView) vh.view.findViewById(R.id.transport_row))
                 .setOnUnhandledKeyListener(new PlaybackTransportRowView.OnUnhandledKeyListener() {
                 @Override

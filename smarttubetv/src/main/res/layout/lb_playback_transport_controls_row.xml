@@ -203,5 +203,19 @@
         </RelativeLayout>
 
 
+            <!-- MOD: transient SponsorBlock segment legend (max 2 lines, non-focusable) -->
+            <TextView
+                android:id="@+id/segment_legend"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:focusable="false"
+                android:clickable="false"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:textSize="12dp"
+                android:textColor="#CCFFFFFF" />
+
     </com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.PlaybackTransportRowView>
 </LinearLayout>

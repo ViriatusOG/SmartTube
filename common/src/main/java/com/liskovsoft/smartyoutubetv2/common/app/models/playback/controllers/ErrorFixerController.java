@@ -422,9 +422,13 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         Log.e(TAG, fullMsg);
 
         if (!Helpers.containsAny(message, "fromNullable result is null")) {
-            MessageHelpers.showLongMessage(getContext(), fullMsg);
+            // MOD: friendly message for network errors, raw message for other (upstream bug report) errors
+            String userMsg = Utils.isNetworkError(error)
+                    ? getContext().getString(R.string.msg_network_error)
+                    : fullMsg;
+            MessageHelpers.showLongMessage(getContext(), userMsg);
             if (getPlayer() != null) {
-                getPlayer().setTitle(fullMsg);
+                getPlayer().setTitle(userMsg);
             }
         }
 

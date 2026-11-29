@@ -13,6 +13,7 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.View.OnFocusChangeListener;
@@ -378,6 +379,28 @@ public class SearchSupportFragment extends Fragment {
         if (mIsKeyboardFixEnabled) {
             KeyHelpers.fixEnterKey(mSearchTextEditor);
         }
+        // MOD: submit the search with OK/ENTER directly, without relying on the IME.
+        // Note: replaces the fixEnterKey listener above, so the empty-text ENTER
+        // behavior (showKeyboardAlt) is replicated here when the fix is enabled.
+        mSearchTextEditor.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() == KeyEvent.ACTION_DOWN
+                    && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
+                        || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)) {
+                String text = getSearchBarText();
+                if (text != null && !text.isEmpty()) {
+                    Helpers.hideKeyboard(getContext(), v);
+                    submitQuery(text);
+                    return true;
+                }
+
+                if (mIsKeyboardFixEnabled) {
+                    // keep fixEnterKey behavior for empty text
+                    Helpers.showKeyboardAlt(v.getContext(), v);
+                    return true;
+                }
+            }
+            return false;
+        });
         if (mIsTypingCorrectionDisabled) {
             mSearchTextEditor.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         }

@@ -1172,6 +1172,33 @@ public class Utils {
         return (int)(maxMemory / (1024 * 1024)) > 350; // more than 350MB available to the app
     }
 
+    /**
+     * Checks if the error (or any of its causes) is a network-related failure:
+     * timeouts, connection refused, DNS errors, etc.
+     */
+    public static boolean isNetworkError(Throwable error) {
+        Throwable current = error;
+        while (current != null) {
+            String className = current.getClass().getSimpleName();
+            if (Helpers.equalsAny(className,
+                    "SocketTimeoutException", "ConnectTimeoutException", "ConnectException",
+                    "UnknownHostException", "SSLException", "SSLHandshakeException",
+                    "InterruptedIOException", "TimeoutException", "IOException",
+                    "NetworkOnMainThreadException", "UnknownServiceException")) {
+                return true;
+            }
+
+            String message = current.getMessage();
+            if (message != null && message.toLowerCase().contains("timeout")) {
+                return true;
+            }
+
+            Throwable cause = current.getCause();
+            current = cause == current ? null : cause;
+        }
+        return false;
+    }
+
     public static String getStackTraceAsString(Throwable throwable) {
         StringBuilder result = new StringBuilder();
         result.append(throwable.getMessage()).append("\n");

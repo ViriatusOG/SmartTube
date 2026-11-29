@@ -297,6 +297,15 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         refreshSections();
     }
 
+    // MOD: profile switched mid-session on the "Who's watching?" picker.
+    // Forget the last open section and rebuild; the new profile lands on the
+    // boot section (signed-out profiles get the public feed, not the empty
+    // account Home; Kids land on a section the Kids filter keeps).
+    public void rebuildSectionsForNewProfile() {
+        mCurrentSection = null;
+        updateSections();
+    }
+
     private void refreshSections() {
         if (getView() == null) {
             return;

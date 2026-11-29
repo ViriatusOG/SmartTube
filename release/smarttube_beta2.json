@@ -7,6 +7,15 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "32.94": {
+    "versionCode": 2484,
+    "changelog": [
+      "New: the avatar asks before leaving your profile and opens \"Who's watching?\" (Log out / Exit Kids / Leave Guest)",
+      "New: Settings card on \"Who's watching?\" (to the right of Add account) to manage PINs and the global PIN",
+      "New: the Kids profile shows a simplified sidebar (Kids, Subscriptions, History, Settings)",
+      "\"Add account\" now goes straight to Google sign-in; Back on the picker now returns to the app when switching profiles"
+    ]
+  },
   "32.93": {
     "versionCode": 2483,
     "changelog": [

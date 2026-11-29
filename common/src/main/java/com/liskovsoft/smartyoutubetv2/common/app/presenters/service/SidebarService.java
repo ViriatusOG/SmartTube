@@ -7,10 +7,12 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -45,7 +47,32 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     public Collection<Video> getPinnedItems() {
+        // MOD: the Kids profile sees a fixed whitelist of sidebar sections
+        // (Home, Subscriptions, History, Settings). The shared pin config is
+        // untouched, so adult profiles keep their own sidebar setup.
+        if (AccountsData.instance(mContext).isKidsProfile()) {
+            List<Video> allowed = new ArrayList<>();
+
+            for (Video item : mPinnedItems) {
+                if (isSectionAllowedForKids(getSectionId(item))) {
+                    allowed.add(item);
+                }
+            }
+
+            return Collections.unmodifiableList(allowed);
+        }
+
         return Collections.unmodifiableList(mPinnedItems);
+    }
+
+    // MOD: Kids sidebar whitelist (Settings stays listed; its PIN gate is global).
+    // TYPE_KIDS_HOME (the "Kids" row) is the Kids home: the regular Home section
+    // is empty when signed out, and Kids profiles are anonymous.
+    private static boolean isSectionAllowedForKids(int sectionId) {
+        return sectionId == MediaGroup.TYPE_KIDS_HOME
+                || sectionId == MediaGroup.TYPE_SUBSCRIPTIONS
+                || sectionId == MediaGroup.TYPE_HISTORY
+                || sectionId == MediaGroup.TYPE_SETTINGS;
     }
 
     public int addPinnedItem(Video item) {

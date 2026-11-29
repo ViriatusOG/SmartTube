@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
+import com.liskovsoft.smartyoutubetv2.common.utils.ConfirmDialog;
 import com.liskovsoft.smartyoutubetv2.common.utils.PinEditDialog;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
@@ -35,6 +36,11 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
     public static final int KIND_GUEST = 1;
     public static final int KIND_KIDS = 2;
     public static final int KIND_ADD = 3;
+    public static final int KIND_SETTINGS = 4;
+
+    // MOD: opened from inside a running profile (avatar -> leave) instead of at launch;
+    // Back then returns to the app instead of quitting it.
+    public static final String EXTRA_SWITCH = "account_picker_switch";
 
     private static final String PICKER_ACTIVITY =
             "com.liskovsoft.smartyoutubetv2.tv.ui.accounts.AccountPickerActivity";
@@ -146,6 +152,13 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
         add.label = getContext().getString(R.string.account_add);
         items.add(add);
 
+        // MOD: gear card to the right of Add account; opens the same
+        // "Manage accounts" sheet as Menu (per-profile PINs + global Settings PIN).
+        PickerItem settings = new PickerItem();
+        settings.kind = KIND_SETTINGS;
+        settings.label = getContext().getString(R.string.account_settings);
+        items.add(settings);
+
         callback.onItems(items);
     }
 
@@ -231,6 +244,55 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
         Utils.properlyFinishTheApp(getContext());
     }
 
+    /**
+     * MOD: the header avatar no longer opens the account switcher. It asks to
+     * leave the current profile (wording differs per profile type) and, on
+     * confirm, opens the picker in switch mode; Back there returns to the app.
+     */
+    public void confirmLeave(Context uiContext) {
+        AccountsData data = AccountsData.instance(uiContext);
+        String profile = data.getSelectedProfile();
+
+        String title;
+        String message;
+        String positive;
+        String negative;
+
+        if (AccountsData.PROFILE_KIDS.equals(profile)) {
+            // Kids: leaving to the picker is the only allowed escape; no switching inside.
+            title = uiContext.getString(R.string.exit_kids_title);
+            message = uiContext.getString(R.string.exit_kids_message);
+            positive = uiContext.getString(R.string.exit_to_picker);
+            negative = uiContext.getString(R.string.stay);
+        } else if (AccountsData.PROFILE_GUEST.equals(profile)) {
+            title = uiContext.getString(R.string.leave_guest_title);
+            message = uiContext.getString(R.string.leave_guest_message);
+            positive = uiContext.getString(R.string.leave);
+            negative = uiContext.getString(R.string.stay);
+        } else {
+            title = profile != null
+                    ? uiContext.getString(R.string.logout_of_profile, profile)
+                    : uiContext.getString(R.string.logout_title);
+            message = uiContext.getString(R.string.logout_message);
+            positive = uiContext.getString(R.string.log_out);
+            negative = uiContext.getString(R.string.stay_signed_in);
+        }
+
+        ConfirmDialog.show(uiContext, title, message, positive, negative,
+                () -> openSwitchPicker(uiContext));
+    }
+
+    private void openSwitchPicker(Context context) {
+        try {
+            Intent intent = new Intent(context, Class.forName(PICKER_ACTIVITY));
+            intent.putExtra(EXTRA_SWITCH, true);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (ClassNotFoundException e) {
+            // Shouldn't happen: the activity ships with the app.
+        }
+    }
+
     /** "Manage accounts" dialog, opened with Menu on the picker. */
     public void showManageDialog(Context uiContext, Runnable onClose) {
         AppDialogPresenter dialog = AppDialogPresenter.instance(uiContext);
@@ -241,7 +303,7 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
             List<OptionItem> pinRows = new ArrayList<>();
 
             for (PickerItem item : items) {
-                if (item.kind == KIND_GUEST || item.kind == KIND_ADD) {
+                if (item.kind == KIND_GUEST || item.kind == KIND_ADD || item.kind == KIND_SETTINGS) {
                     continue;
                 }
 

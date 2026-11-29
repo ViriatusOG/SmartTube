@@ -17,7 +17,8 @@ import androidx.leanback.widget.HorizontalGridView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AccountPickerPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AccountSettingsPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 import com.liskovsoft.smartyoutubetv2.common.utils.GlideIconFetcher;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -39,16 +40,25 @@ public class AccountPickerActivity extends MotherActivity {
     private static final int GUEST_COLOR = 0xFF555555;
     private static final int KIDS_COLOR = 0xFFE08A1E;
     private static final int ACCOUNT_COLOR = 0xFF303030;
+    private static final int SETTINGS_COLOR = 0xFF4A4A52;
 
     private AccountPickerPresenter mPresenter;
     private Adapter mAdapter;
     private HorizontalGridView mGrid;
     private boolean mPicked;
+    // MOD: opened from the avatar inside a running profile instead of at launch.
+    private boolean mSwitchMode;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_account_picker);
+
+        mSwitchMode = getIntent().getBooleanExtra(AccountPickerPresenter.EXTRA_SWITCH, false);
+
+        if (mSwitchMode) {
+            ((TextView) findViewById(R.id.picker_hint)).setText(R.string.picker_switch_hint);
+        }
 
         mPresenter = AccountPickerPresenter.instance(this);
         mGrid = findViewById(R.id.accounts_grid);
@@ -96,6 +106,12 @@ public class AccountPickerActivity extends MotherActivity {
 
     @Override
     public void onBackPressed() {
+        if (mSwitchMode) {
+            // MOD: switching profiles — Back returns to the running app.
+            finish();
+            return;
+        }
+
         // Back on the picker quits the app (nothing has been opened yet).
         mPresenter.onCancel();
         finish();
@@ -107,14 +123,27 @@ public class AccountPickerActivity extends MotherActivity {
         }
 
         if (item.kind == AccountPickerPresenter.KIND_ADD) {
-            // Same dialog as Settings -> Accounts (sign-in with another account).
-            AccountSettingsPresenter.instance(this).show();
+            // MOD: go straight to the Google sign-in screen (was: Settings -> Accounts page).
+            YTSignInPresenter.instance(this).start();
+            return;
+        }
+
+        if (item.kind == AccountPickerPresenter.KIND_SETTINGS) {
+            // MOD: gear card = same Manage accounts sheet as Menu (PINs + global Settings PIN).
+            mPresenter.showManageDialog(this, this::loadItems);
             return;
         }
 
         mPresenter.unlockAndPick(this, item, () -> {
             mPicked = true;
             mPresenter.onPicked();
+
+            if (mSwitchMode) {
+                // MOD: reload sections/content for the new profile (Guest/Kids share
+                // the anonymous account, so no account-change event fires for them).
+                BrowsePresenter.instance(this).rebuildSectionsForNewProfile();
+            }
+
             finish();
         });
     }
@@ -233,6 +262,12 @@ public class AccountPickerActivity extends MotherActivity {
                     mLetter.setText("K");
                     mLetter.setVisibility(View.VISIBLE);
                     break;
+                case AccountPickerPresenter.KIND_SETTINGS:
+                    // MOD: gear card next to Add account.
+                    setCircleColor(SETTINGS_COLOR);
+                    mImage.setImageResource(R.drawable.ic_account_settings);
+                    mImage.setVisibility(View.VISIBLE);
+                    break;
                 case AccountPickerPresenter.KIND_ADD:
                 default:
                     mCircle.setBackgroundResource(R.drawable.account_avatar_add_bg);
@@ -242,7 +277,8 @@ public class AccountPickerActivity extends MotherActivity {
             }
 
             if ((item.kind == AccountPickerPresenter.KIND_ACCOUNT && !item.hasPin)
-                    || item.kind == AccountPickerPresenter.KIND_ADD) {
+                    || item.kind == AccountPickerPresenter.KIND_ADD
+                    || item.kind == AccountPickerPresenter.KIND_SETTINGS) {
                 mChip.setVisibility(View.GONE);
             } else {
                 mChip.setVisibility(View.VISIBLE);

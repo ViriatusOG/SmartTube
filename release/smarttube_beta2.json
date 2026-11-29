@@ -7,6 +7,13 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.00": {
+    "versionCode": 2490,
+    "changelog": [
+      "Beta logo in the top right corner now shows the Beta wordmark",
+      "Top right logo is 10% larger"
+    ]
+  },
   "32.99": {
     "versionCode": 2489,
     "changelog": [

@@ -303,19 +303,28 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
             List<OptionItem> pinRows = new ArrayList<>();
 
             for (PickerItem item : items) {
-                if (item.kind == KIND_GUEST || item.kind == KIND_ADD || item.kind == KIND_SETTINGS) {
+                // MOD: Kids and Guest have no PIN rows anymore (user request);
+                // the global Settings PIN stays the single guard for them.
+                if (item.kind != KIND_ACCOUNT) {
                     continue;
                 }
 
                 String profileId = item.profileId;
+                boolean hasPin = item.hasPin;
 
+                // MOD: one row per account: "Add X PIN" or "Change X PIN"
+                // (the separate Remove row used to clutter the menu).
                 pinRows.add(UiOptionItem.from(
-                        uiContext.getString(R.string.change_account_pin, item.label),
+                        uiContext.getString(
+                                hasPin ? R.string.change_account_pin : R.string.add_account_pin,
+                                item.label),
                         option -> {
                             dialog.closeDialog();
                             PinEditDialog.showPinWithConfirm(
                                     uiContext,
-                                    uiContext.getString(R.string.change_account_pin, item.label),
+                                    uiContext.getString(
+                                            hasPin ? R.string.change_account_pin : R.string.add_account_pin,
+                                            item.label),
                                     uiContext.getString(R.string.confirm_account_pin),
                                     newValue -> {
                                         data.setPassword(profileId, newValue);
@@ -323,16 +332,6 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
                                         return true;
                                     });
                         }));
-
-                if (item.hasPin) {
-                    pinRows.add(UiOptionItem.from(
-                            uiContext.getString(R.string.remove_account_pin, item.label),
-                            option -> {
-                                data.setPassword(profileId, null);
-                                MessageHelpers.showMessage(uiContext, R.string.pin_removed);
-                                dialog.closeDialog();
-                            }));
-                }
             }
 
             pinRows.add(UiOptionItem.from(
@@ -364,9 +363,8 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
                 dialog.appendSingleButton(row);
             }
 
-            dialog.appendSingleButton(UiOptionItem.from(
-                    uiContext.getString(R.string.guest_no_pin_note)));
-
+            // MOD: the "Guest can't have a PIN..." note row was removed with the
+            // Kids/Guest rows (user request: keep the menu short).
             dialog.showDialog(uiContext.getString(R.string.manage_accounts), onClose);
         });
     }

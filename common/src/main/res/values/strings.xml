@@ -119,6 +119,7 @@
     <string name="enter_account_pin_for">Enter PIN — %1$s</string>
     <string name="manage_accounts">PIN settings</string>
     <string name="change_account_pin">Change %1$s PIN</string>
+    <string name="add_account_pin">Add %1$s PIN</string>
     <string name="remove_account_pin">Remove %1$s PIN</string>
     <string name="change_global_settings_pin">Change global Settings PIN</string>
     <string name="remove_global_settings_pin">Remove global Settings PIN</string>

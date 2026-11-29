@@ -7,6 +7,12 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.13": {
+    "versionCode": 2503,
+    "changelog": [
+      "Shorter PIN settings: one row per profile (Add PIN / Change PIN), no Kids or Guest entries"
+    ]
+  },
   "33.12": {
     "versionCode": 2502,
     "changelog": [

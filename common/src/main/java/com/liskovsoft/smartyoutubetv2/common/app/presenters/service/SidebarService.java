@@ -47,14 +47,29 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     public Collection<Video> getPinnedItems() {
-        // MOD: the Kids profile sees a fixed whitelist of sidebar sections
-        // (Home, Subscriptions, History, Settings). The shared pin config is
-        // untouched, so adult profiles keep their own sidebar setup.
-        if (AccountsData.instance(mContext).isKidsProfile()) {
+        AccountsData data = AccountsData.instance(mContext);
+
+        // MOD: the Kids profile sees a single section - the Kids row.
+        // The shared pin config is untouched, so adult profiles keep their sidebar.
+        if (data.isKidsProfile()) {
             List<Video> allowed = new ArrayList<>();
 
             for (Video item : mPinnedItems) {
-                if (isSectionAllowedForKids(getSectionId(item))) {
+                if (getSectionId(item) == MediaGroup.TYPE_KIDS_HOME) {
+                    allowed.add(item);
+                }
+            }
+
+            return Collections.unmodifiableList(allowed);
+        }
+
+        // MOD: Guest gets everything except Settings and History.
+        if (data.isGuestProfile()) {
+            List<Video> allowed = new ArrayList<>();
+
+            for (Video item : mPinnedItems) {
+                int sectionId = getSectionId(item);
+                if (sectionId != MediaGroup.TYPE_SETTINGS && sectionId != MediaGroup.TYPE_HISTORY) {
                     allowed.add(item);
                 }
             }
@@ -63,16 +78,6 @@ public class SidebarService implements ProfileChangeListener {
         }
 
         return Collections.unmodifiableList(mPinnedItems);
-    }
-
-    // MOD: Kids sidebar whitelist (Settings stays listed; its PIN gate is global).
-    // TYPE_KIDS_HOME (the "Kids" row) is the Kids home: the regular Home section
-    // is empty when signed out, and Kids profiles are anonymous.
-    private static boolean isSectionAllowedForKids(int sectionId) {
-        return sectionId == MediaGroup.TYPE_KIDS_HOME
-                || sectionId == MediaGroup.TYPE_SUBSCRIPTIONS
-                || sectionId == MediaGroup.TYPE_HISTORY
-                || sectionId == MediaGroup.TYPE_SETTINGS;
     }
 
     public int addPinnedItem(Video item) {

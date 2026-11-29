@@ -113,6 +113,25 @@ public class AccountsData implements AccountChangeListener {
         mSelectedProfile = profile;
 
         persistState();
+
+        // MOD: Kids profile browses in restricted mode (safety mode + strict safe search)
+        applyContentRestriction();
+    }
+
+    // MOD
+    public boolean isGuestProfile() {
+        return PROFILE_GUEST.equals(mSelectedProfile);
+    }
+
+    // MOD: push the Kids restriction to the API layer (idempotent, cheap)
+    public void applyContentRestriction() {
+        try {
+            com.liskovsoft.youtubeapi.service.YouTubeServiceManager.instance()
+                    .getContentService()
+                    .setContentRestricted(isKidsProfile());
+        } catch (Throwable e) {
+            // Service not initialized yet; BrowsePresenter re-applies on launch.
+        }
     }
 
     // MOD

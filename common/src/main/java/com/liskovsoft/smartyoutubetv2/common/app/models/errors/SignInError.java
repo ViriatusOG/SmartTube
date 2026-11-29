@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.common.app.models.errors;
 import android.content.Context;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 
 public class SignInError implements ErrorFragmentData {
     private final Context mContext;
@@ -11,8 +12,19 @@ public class SignInError implements ErrorFragmentData {
         mContext = context;
     }
 
+    // MOD: Guest and Kids profiles can't sign in to Google accounts.
+    private boolean isRestricted() {
+        AccountsData data = AccountsData.instance(mContext);
+
+        return data.isGuestProfile() || data.isKidsProfile();
+    }
+
     @Override
     public void onAction() {
+        if (isRestricted()) {
+            return;
+        }
+
         YTSignInPresenter.instance(mContext).start();
     }
 
@@ -23,6 +35,11 @@ public class SignInError implements ErrorFragmentData {
 
     @Override
     public String getActionText() {
+        // MOD: hide the Sign in button itself for Guest/Kids
+        if (isRestricted()) {
+            return null;
+        }
+
         return mContext.getString(R.string.action_signin);
     }
 

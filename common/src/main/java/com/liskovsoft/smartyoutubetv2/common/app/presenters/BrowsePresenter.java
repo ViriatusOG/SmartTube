@@ -122,6 +122,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
+        // MOD: keep the API restriction (Kids safe search) in sync on every launch
+        AccountsData.instance(getContext()).applyContentRestriction();
+
         updateSections();
 
         // Move default focus
@@ -306,6 +309,24 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         updateSections();
     }
 
+    // MOD: never launch Browse behind the "Who's watching?" gate. Without this
+    // the auto-restart below opens the app while sign-in is stacked over the
+    // picker, so Back lands on an account instead of back on the picker.
+    private void restartBrowseView() {
+        if (!AccountPickerPresenter.isPicked()) {
+            return;
+        }
+
+        getViewManager().startView(BrowseView.class);
+    }
+
+    // MOD: Kids and Guest run with a locked-down sidebar (no Settings/History).
+    private boolean isRestrictedProfile() {
+        AccountsData data = AccountsData.instance(getContext());
+
+        return data.isKidsProfile() || data.isGuestProfile();
+    }
+
     private void refreshSections() {
         if (getView() == null) {
             return;
@@ -328,7 +349,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         for (BrowseSection section : mSections) { // contains sections and pinned items!
-            if (section.getId() == MediaGroup.TYPE_SETTINGS) {
+            // MOD: Kids/Guest never see Settings (their sidebar is locked down).
+            if (section.getId() == MediaGroup.TYPE_SETTINGS && !isRestrictedProfile()) {
                 section.setEnabled(true);
             }
 
@@ -724,7 +746,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         if (getView() == null) {
             Log.e(TAG, "Browse view has been unloaded from the memory. Low RAM?");
-            getViewManager().startView(BrowseView.class);
+            restartBrowseView();
             return;
         }
         
@@ -780,7 +802,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         if (getView() == null) {
             Log.e(TAG, "Browse view has been unloaded from the memory. Low RAM?");
-            getViewManager().startView(BrowseView.class);
+            restartBrowseView();
             return;
         }
 
@@ -806,7 +828,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
                             if (getView() == null) {
                                 Log.e(TAG, "Browse view has been unloaded from the memory. Low RAM?");
-                                getViewManager().startView(BrowseView.class);
+                                restartBrowseView();
                                 return;
                             }
 
@@ -1119,7 +1141,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     public void selectSection(int sectionId) {
-        getViewManager().startView(BrowseView.class); // focus view
+        // MOD: the picker is the launch gate; never open Browse before a pick.
+        if (AccountPickerPresenter.isPicked()) {
+            getViewManager().startView(BrowseView.class); // focus view
+        }
 
         if (getView() == null) {
             mBootstrapSectionId = sectionId;

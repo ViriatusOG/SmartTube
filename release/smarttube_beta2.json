@@ -7,6 +7,18 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "32.95": {
+    "versionCode": 2485,
+    "changelog": [
+      "Kids: search is restricted to family-safe results (strict SafeSearch)",
+      "Kids: the sidebar now shows only the Kids section",
+      "Guest: no Settings or History in the sidebar",
+      "Guest and Kids: the Sign in button is hidden everywhere",
+      "Renamed: leaving your profile is now \"Change account\" instead of \"Log out\" (your Google sign-in stays)",
+      "Press Back twice on the home screen to change account; on \"Who's watching?\" at startup, Back twice quits",
+      "Fix: Back from the Google sign-in screen now returns to \"Who's watching?\" instead of jumping into an account"
+    ]
+  },
   "32.94": {
     "versionCode": 2484,
     "changelog": [

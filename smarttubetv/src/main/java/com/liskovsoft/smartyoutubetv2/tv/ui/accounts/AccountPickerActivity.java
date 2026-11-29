@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.accounts;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -16,6 +17,7 @@ import androidx.annotation.Nullable;
 import androidx.leanback.widget.HorizontalGridView;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AccountPickerPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
@@ -41,13 +43,17 @@ public class AccountPickerActivity extends MotherActivity {
     private static final int KIDS_COLOR = 0xFFE08A1E;
     private static final int ACCOUNT_COLOR = 0xFF303030;
     private static final int SETTINGS_COLOR = 0xFF4A4A52;
+    private static final long BACK_TIMEOUT_MS = 2_000;
 
     private AccountPickerPresenter mPresenter;
     private Adapter mAdapter;
     private HorizontalGridView mGrid;
     private boolean mPicked;
+    // MOD: the only live picker (see raiseIfNeeded()).
+    private static AccountPickerActivity sInstance;
     // MOD: opened from the avatar inside a running profile instead of at launch.
     private boolean mSwitchMode;
+    private long mLastBackTime;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -55,6 +61,7 @@ public class AccountPickerActivity extends MotherActivity {
         setContentView(R.layout.activity_account_picker);
 
         mSwitchMode = getIntent().getBooleanExtra(AccountPickerPresenter.EXTRA_SWITCH, false);
+        sInstance = this;
 
         if (mSwitchMode) {
             ((TextView) findViewById(R.id.picker_hint)).setText(R.string.picker_switch_hint);
@@ -66,6 +73,41 @@ public class AccountPickerActivity extends MotherActivity {
         mGrid.setAdapter(mAdapter);
 
         loadItems();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (sInstance == this) {
+            sInstance = null;
+        }
+        super.onDestroy();
+    }
+
+    /**
+     * MOD: with every activity in its own singleInstance task, the system
+     * re-shows the Browse task (not the translucent picker task) when a
+     * stacked window such as the sign-in screen is closed with Back.
+     * Called from Browse.onResume: pulls a live, not-yet-resolved picker
+     * back in front so Back from sign-in lands on "Who's watching?".
+     */
+    public static boolean raiseIfNeeded(android.app.Activity from) {
+        AccountPickerActivity picker = sInstance;
+        if (picker == null || picker.isFinishing() || picker.mPicked) {
+            return false;
+        }
+
+        Intent intent = new Intent(from, AccountPickerActivity.class);
+        if (picker.mSwitchMode) {
+            intent.putExtra(AccountPickerPresenter.EXTRA_SWITCH, true);
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        from.startActivity(intent);
+        return true;
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
     }
 
     @Override
@@ -109,6 +151,16 @@ public class AccountPickerActivity extends MotherActivity {
         if (mSwitchMode) {
             // MOD: switching profiles — Back returns to the running app.
             finish();
+            return;
+        }
+
+        // MOD: double Back quits the app (a single press only warns).
+        long now = System.currentTimeMillis();
+        boolean secondPress = now - mLastBackTime < BACK_TIMEOUT_MS;
+        mLastBackTime = now;
+
+        if (!secondPress) {
+            MessageHelpers.showMessage(this, R.string.back_again_to_quit);
             return;
         }
 

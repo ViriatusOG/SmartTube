@@ -270,12 +270,11 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
             positive = uiContext.getString(R.string.leave);
             negative = uiContext.getString(R.string.stay);
         } else {
-            title = profile != null
-                    ? uiContext.getString(R.string.logout_of_profile, profile)
-                    : uiContext.getString(R.string.logout_title);
-            message = uiContext.getString(R.string.logout_message);
-            positive = uiContext.getString(R.string.log_out);
-            negative = uiContext.getString(R.string.stay_signed_in);
+            // MOD: "Change account", not "Log out" - nobody is signed out of Google.
+            title = uiContext.getString(R.string.change_account_title);
+            message = uiContext.getString(R.string.change_account_message);
+            positive = uiContext.getString(R.string.change_account);
+            negative = uiContext.getString(R.string.stay);
         }
 
         ConfirmDialog.show(uiContext, title, message, positive, negative,

@@ -29,6 +29,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountChangeListener;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase.OnDataChange;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
@@ -199,8 +200,16 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         // current profile and hands over to the "Who's watching?" picker
         // (Kids/Guest: it's the only way out of the profile).
         mAccountView.setOnOrbClickedListener(v -> AccountPickerPresenter.instance(getContext()).confirmLeave(getContext()));
+        // MOD: Guest/Kids can't manage accounts or PINs - long press behaves like a click.
         mAccountView.setOnOrbLongClickedListener(v -> {
-            AccountSettingsPresenter.instance(getContext()).show();
+            AccountsData data = AccountsData.instance(getContext());
+
+            if (data.isGuestProfile() || data.isKidsProfile()) {
+                AccountPickerPresenter.instance(getContext()).confirmLeave(getContext());
+            } else {
+                AccountSettingsPresenter.instance(getContext()).show();
+            }
+
             return true;
         });
         TooltipCompatHandler.setTooltipText(mAccountView, getContext().getString(R.string.settings_accounts));

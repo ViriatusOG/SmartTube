@@ -7,6 +7,12 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.08": {
+    "versionCode": 2498,
+    "changelog": [
+      "Speed: first video after app start opens ~1.5s faster (subtitle language list now cached across restarts)"
+    ]
+  },
   "33.07": {
     "versionCode": 2497,
     "changelog": [

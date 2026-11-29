@@ -24,6 +24,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 import com.liskovsoft.smartyoutubetv2.common.utils.GlideIconFetcher;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -190,6 +191,9 @@ public class AccountPickerActivity extends MotherActivity {
                 // MOD: reload sections/content for the new profile (Guest/Kids share
                 // the anonymous account, so no account-change event fires for them).
                 BrowsePresenter.instance(this).rebuildSectionsForNewProfile();
+
+                // MOD: Kids hides the sidebar and swaps the header avatar logo.
+                BrowseFragment.refreshProfileUi();
             }
 
             finish();

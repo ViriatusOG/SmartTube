@@ -2,8 +2,11 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.View;
@@ -53,6 +56,10 @@ import static androidx.leanback.widget.TitleViewAdapter.SEARCH_VIEW_VISIBLE;
  * https://stackoverflow.com/questions/40802470/add-button-to-browsefragment
  */
 public class NavigateTitleView extends TitleView implements OnDataChange, AccountChangeListener {
+    // MOD: the profile switcher refreshes the account orb through this
+    // (Guest/Kids picks don't fire an account-change event).
+    private static NavigateTitleView sInstance;
+
     private LongClickSearchOrbView mAccountView;
     private SearchOrbView mLanguageView;
     private SearchOrbView mExitPip;
@@ -187,6 +194,8 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         MainUIData mainUIData = MainUIData.instance(getContext());
         mainUIData.setOnChange(this);
 
+        sInstance = this;
+
         mInitDone = true;
     }
 
@@ -295,6 +304,37 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             return;
         }
 
+        // MOD: the Kids profile shows the Kids logo instead of the generic person avatar.
+        // NOTE: the drawable must be pre-scaled to the orb size. SearchOrbView
+        // measures itself against the drawable's intrinsic size, so a raw 256px
+        // drawable blows the orb up (the Glide path above resizes implicitly).
+        AccountsData accountsData = AccountsData.instance(getContext());
+        if (accountsData != null && accountsData.isKidsProfile()) {
+            TooltipCompatHandler.setTooltipText(mAccountView, getContext().getString(R.string.header_kids_home));
+
+            if (mAccountView.getWidth() <= 0 || mAccountView.getHeight() <= 0) {
+                Utils.postDelayed(this::updateAccountIcon, 500);
+                return;
+            }
+
+            Drawable kidsIcon = null;
+
+            try {
+                Bitmap bitmap = BitmapFactory.decodeResource(
+                        getContext().getResources(), R.drawable.ic_account_kids);
+                Bitmap scaled = Bitmap.createScaledBitmap(
+                        bitmap, mAccountView.getWidth(), mAccountView.getHeight(), true);
+                kidsIcon = new BitmapDrawable(getContext().getResources(), scaled);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
+            Colors orbColors = mAccountView.getOrbColors();
+            mAccountView.setOrbColors(new Colors(orbColors.color, orbColors.brightColor, Color.TRANSPARENT));
+            mAccountView.setOrbIcon(kidsIcon);
+            return;
+        }
+
         Account current = MediaServiceManager.instance().getSelectedAccount();
 
         if (current != null && current.getAvatarImageUrl() != null) {
@@ -368,6 +408,15 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
                         view.setOrbIcon(resource);
                     }
                 });
+    }
+
+    // MOD: called after a profile switch on the picker; Guest/Kids share the
+    // anonymous account, so no account-change event fires to refresh the orb.
+    public static void refreshAccountIcon() {
+        NavigateTitleView view = sInstance;
+        if (view != null && view.getContext() != null) {
+            view.updateAccountIcon();
+        }
     }
 
     @Override

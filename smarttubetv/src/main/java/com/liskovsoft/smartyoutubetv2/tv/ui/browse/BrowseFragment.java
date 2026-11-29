@@ -41,12 +41,14 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.IconHeaderItemPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog.ErrorDialogFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.headers.ExtendedHeadersSupportFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse.NavigateTitleView;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -69,6 +71,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private ImageView mSidebarChevron;
     private ViewTreeObserver.OnGlobalLayoutListener mChevronSyncListener;
 
+    // MOD: single live instance, so the profile switcher can re-apply the
+    // Kids sidebar rules without recreating the fragment.
+    private static BrowseFragment sInstance;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(null);
@@ -89,6 +95,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         setupAdapter();
         setupFragmentFactory();
         setupUi();
+
+        sInstance = this;
 
         enableMainFragmentScaling(false);
     }
@@ -141,7 +149,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     private void syncSidebarChevron() {
         if (mSidebarChevron != null && isAdded()) {
-            mSidebarChevron.setVisibility(isShowingHeaders() ? View.GONE : View.VISIBLE);
+            // MOD: Kids has no sidebar at all, so the hint never shows.
+            boolean kids = getContext() != null && AccountsData.instance(getContext()).isKidsProfile();
+            mSidebarChevron.setVisibility(kids || isShowingHeaders() ? View.GONE : View.VISIBLE);
         }
     }
 
@@ -264,7 +274,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             return;
         }
 
-        setHeadersState(HEADERS_ENABLED);
+        // MOD: Kids profile runs without a sidebar at all.
+        updateHeadersState();
         setHeadersTransitionOnBackEnabled(true);
 
         int brandColorRes = Helpers.getThemeAttr(getContext(), R.attr.brandColor);
@@ -545,6 +556,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void onDestroy() {
+        // MOD: drop the profile-ui singleton with the fragment
+        if (sInstance == this) {
+            sInstance = null;
+        }
+
         super.onDestroy();
         mBrowsePresenter.onViewDestroyed();
     }
@@ -602,6 +618,39 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     @Override
     public boolean isEmpty() {
         return mSectionFragmentFactory == null || mSectionFragmentFactory.isEmpty();
+    }
+
+    // MOD: the Kids profile never opens the sidebar (Left key at the row edge
+    // slides nothing in, no section navigation). Headers stay enabled
+    // internally because the section/content pipeline is built on them; the
+    // leanback fork refuses to hand focus to the headers column when blocked.
+    // Re-applied when switching profiles mid-session.
+    private void updateHeadersState() {
+        if (getContext() == null) {
+            return;
+        }
+
+        boolean kids = AccountsData.instance(getContext()).isKidsProfile();
+        setSidebarOpenBlocked(kids);
+        syncSidebarChevron();
+        NavigateTitleView.refreshAccountIcon();
+    }
+
+    @Override
+    public void onViewCreated(android.view.View view, android.os.Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        // MOD: the sidebar can only be force-closed once the headers fragment
+        // exists, so apply the Kids block again at view time.
+        updateHeadersState();
+    }
+
+    // MOD: entry point for the profile switcher (single live fragment).
+    public static void refreshProfileUi() {
+        BrowseFragment fragment = sInstance;
+        if (fragment != null) {
+            fragment.updateHeadersState();
+        }
     }
 
     @Override

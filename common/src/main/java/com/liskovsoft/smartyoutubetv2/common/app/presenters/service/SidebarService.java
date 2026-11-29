@@ -63,13 +63,16 @@ public class SidebarService implements ProfileChangeListener {
             return Collections.unmodifiableList(allowed);
         }
 
-        // MOD: Guest gets everything except Settings and History.
+        // MOD: Guest gets everything except Settings, History and the Kids row
+        // (the row only showed the Kids feed inside the full Guest sidebar and
+        // confused it with the real Kids profile).
         if (data.isGuestProfile()) {
             List<Video> allowed = new ArrayList<>();
 
             for (Video item : mPinnedItems) {
                 int sectionId = getSectionId(item);
-                if (sectionId != MediaGroup.TYPE_SETTINGS && sectionId != MediaGroup.TYPE_HISTORY) {
+                if (sectionId != MediaGroup.TYPE_SETTINGS && sectionId != MediaGroup.TYPE_HISTORY
+                        && sectionId != MediaGroup.TYPE_KIDS_HOME) {
                     allowed.add(item);
                 }
             }

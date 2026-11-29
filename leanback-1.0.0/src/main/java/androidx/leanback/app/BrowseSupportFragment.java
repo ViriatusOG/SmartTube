@@ -723,6 +723,9 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     String mWithHeadersBackStackName;
     boolean mShowingHeaders = true;
     boolean mCanShowHeaders = true;
+    // MOD: SmartTube Kids profile forbids the sidebar from opening at all
+    // (headers stay enabled so the section/content pipeline keeps working).
+    boolean mSidebarOpenBlocked;
     private int mContainerListMarginStart;
     private int mContainerListAlignTop;
     private boolean mMainFragmentScaleEnabled = true;
@@ -1100,11 +1103,18 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                     == ViewCompat.LAYOUT_DIRECTION_RTL;
             int towardStart = isRtl ? View.FOCUS_RIGHT : View.FOCUS_LEFT;
             int towardEnd = isRtl ? View.FOCUS_LEFT : View.FOCUS_RIGHT;
-            if (mCanShowHeaders && direction == towardStart) {
-                if (isVerticalScrolling() || mShowingHeaders || !isHeadersDataReady()) {
+            if (direction == towardStart) {
+                // MOD: Kids profile - never hand focus over to the headers column.
+                if (mSidebarOpenBlocked) {
                     return focused;
                 }
-                return mHeadersSupportFragment.getVerticalGridView();
+                if (mCanShowHeaders) {
+                    if (isVerticalScrolling() || mShowingHeaders || !isHeadersDataReady()) {
+                        return focused;
+                    }
+                    return mHeadersSupportFragment.getVerticalGridView();
+                }
+                return null; // old fall-through for !mCanShowHeaders
             } else if (direction == towardEnd) {
                 if (isVerticalScrolling()) {
                     return focused;
@@ -1159,6 +1169,8 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             if (childId == R.id.browse_container_dock && mShowingHeaders) {
                 startHeadersTransitionInternal(false);
             } else if (childId == R.id.browse_headers_dock && !mShowingHeaders) {
+                // MOD: Kids profile - focus can't conjure the sidebar up.
+                if (mSidebarOpenBlocked) return;
                 startHeadersTransitionInternal(true);
             }
         }
@@ -1726,6 +1738,19 @@ public class BrowseSupportFragment extends BaseSupportFragment {
      */
     public final void setHeadersTransitionOnBackEnabled(boolean headersBackStackEnabled) {
         mHeadersBackStackEnabled = headersBackStackEnabled;
+    }
+
+    /**
+     * MOD: when blocked, Left key / focus never opens the headers column and a
+     * currently open column is closed immediately. Content and selection are
+     * untouched, unlike {@link #HEADERS_DISABLED}.
+     */
+    public void setSidebarOpenBlocked(boolean blocked) {
+        mSidebarOpenBlocked = blocked;
+
+        if (blocked && mShowingHeaders && mHeadersSupportFragment != null) {
+            startHeadersTransitionInternal(false);
+        }
     }
 
     /**

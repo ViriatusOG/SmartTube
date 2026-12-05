@@ -144,6 +144,7 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
         guest.kind = KIND_GUEST;
         guest.label = getContext().getString(R.string.account_guest);
         guest.profileId = AccountsData.PROFILE_GUEST;
+        guest.hasPin = data.getPassword(AccountsData.PROFILE_GUEST) != null;
         items.add(guest);
 
         PickerItem add = new PickerItem();
@@ -185,13 +186,10 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
                     return false;
                 },
                 null,
-                () -> {
-                    // Same trust boundary as the existing forgot-PIN recovery.
-                    data.setPassword(item.profileId, null);
-                    pickInt(item);
-                    onPicked.run();
-                    MessageHelpers.showMessage(uiContext, R.string.pin_removed);
-                });
+                // MOD: the unauthenticated forgot-PIN path was removed: with the
+                // master-password backdoor gone it was the only credential-free
+                // way into a locked profile. Lockout recovery is clearing app data.
+                null);
     }
 
     private void pickInt(PickerItem item) {

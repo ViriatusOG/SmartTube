@@ -38,7 +38,7 @@ import java.util.List;
 
 public class SplashPresenter extends BasePresenter<SplashView> {
     private static final String TAG = SplashPresenter.class.getSimpleName();
-    private static final long APP_INIT_DELAY_MS = 10_000;
+    private static final long APP_INIT_DELAY_MS = 3_000;
     @SuppressLint("StaticFieldLeak")
     private static SplashPresenter sInstance;
     private static boolean sRunOnce;

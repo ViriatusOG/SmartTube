@@ -41,7 +41,7 @@ public class SplashActivity extends MotherActivity implements SplashView {
         // MOD: let the splash paint (and breathe for a beat) before the heavy
         // initialization and the "Who's watching?" screen take over.
         findViewById(android.R.id.content).postDelayed(
-                () -> mPresenter.onViewInitialized(), SPLASH_MIN_MS);
+                mSplashInit, SPLASH_MIN_MS);
 
         //finish();
     }
@@ -55,9 +55,12 @@ public class SplashActivity extends MotherActivity implements SplashView {
         mPresenter.onViewInitialized();
     }
 
+    private final Runnable mSplashInit = () -> mPresenter.onViewInitialized();
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        findViewById(android.R.id.content).removeCallbacks(mSplashInit);
         if (mProgressAnimator != null) {
             mProgressAnimator.cancel();
         }

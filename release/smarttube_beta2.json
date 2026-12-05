@@ -7,6 +7,19 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.16": {
+    "versionCode": 2506,
+    "changelog": [
+      "Security: removed the hidden master password that unlocked every PIN",
+      "Security: PINs are now stored hashed; removed the credential-free Forgot-PIN path; Manage sheet gated by the Settings PIN",
+      "Security: backups disabled (allowBackup=false)",
+      "Fixed: selected profile no longer resets to the first card after a token refresh",
+      "Fixed: playback errors stop retrying after 3 attempts instead of looping forever",
+      "Solver runtime is released on a timer after idle (RAM on 32-bit TVs)",
+      "Switch-mode picker: Back returns to the app instead of quitting",
+      "Warm-up starts 3s after launch instead of 10s; misc UX/code cleanup"
+    ]
+  },
   "33.15": {
     "versionCode": 2505,
     "changelog": [

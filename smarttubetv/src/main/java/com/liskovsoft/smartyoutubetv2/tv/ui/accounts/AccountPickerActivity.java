@@ -22,6 +22,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AccountPickerPresent
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
+import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
+import com.liskovsoft.smartyoutubetv2.common.utils.PinEditDialog;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.common.utils.GlideIconFetcher;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
@@ -164,6 +167,13 @@ public class AccountPickerActivity extends MotherActivity {
 
     @Override
     public void onBackPressed() {
+        // MOD: in switch mode a single Back returns to the running app; quitting
+        // would kill the session the user just switched away from.
+        if (mSwitchMode) {
+            finish();
+            return;
+        }
+
         // MOD: double Back quits the app entirely (a single press only warns).
         // Quitting is also used from the "switch" picker: Back must not drop
         // the user back into the account they just left.
@@ -187,6 +197,28 @@ public class AccountPickerActivity extends MotherActivity {
         if (mManageDialogOpen) {
             return;
         }
+
+        // MOD: the sheet can set/change PINs; gate it with the global Settings
+        // PIN when one is set (previously anyone reaching the TV could change
+        // any profile PIN from here).
+        String settingsPin = GeneralData.instance(this).getSettingsPassword();
+
+        if (settingsPin != null) {
+            PinEditDialog.showPin(this, getString(R.string.enter_settings_pin_for_manage), newValue -> {
+                if (Utils.passwordMatch(settingsPin, newValue)) {
+                    showManageSheet();
+                    return true;
+                }
+
+                return false;
+            }, null, null);
+            return;
+        }
+
+        showManageSheet();
+    }
+
+    private void showManageSheet() {
         mManageDialogOpen = true;
         mPresenter.showManageDialog(this, () -> {
             mManageDialogOpen = false;

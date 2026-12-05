@@ -260,18 +260,7 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
                     return false;
                 },
                 onDismiss,
-                this::removeForgottenPassword);
+                null);
     }
 
-    /**
-     * Forgot-PIN recovery: the only reset was clearing app data before,
-     * which also lost the account. Anyone who can reach the TV can do this
-     * anyway, so it stays inside the same trust boundary as the PIN itself.
-     */
-    private void removeForgottenPassword() {
-        AccountsData.instance(getContext()).setAccountPassword(null);
-        AccountsData.instance(getContext()).setPasswordAccepted(true);
-        BrowsePresenter.instance(getContext()).updateSections();
-        MessageHelpers.showMessage(getContext(), R.string.pin_removed);
-    }
 }

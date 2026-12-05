@@ -209,14 +209,14 @@ public class PinEditDialogTest {
         assertTrue(confirm.isShowing());
         assertNotEquals(first, confirm);
 
-        // Mismatched confirmation: dialog stays open, nothing saved
+        // Mismatched confirmation: stale dialogs close, nothing saved
         pressDigit(confirm, KeyEvent.KEYCODE_1);
         pressDigit(confirm, KeyEvent.KEYCODE_2);
         pressDigit(confirm, KeyEvent.KEYCODE_3);
         pressDigit(confirm, KeyEvent.KEYCODE_5);
 
         assertEquals(0, saveCalls.get());
-        assertTrue(confirm.isShowing());
+        assertFalse(confirm.isShowing());
 
         // After a mismatch the entry flow restarts
         Dialog restartedEntry = ShadowDialog.getLatestDialog();

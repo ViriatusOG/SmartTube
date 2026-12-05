@@ -7,6 +7,7 @@ import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountChangeListener;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -87,7 +88,12 @@ public class AccountsData implements AccountChangeListener {
             return;
         }
 
-        mPasswords.put(accountName, new PasswordItem(accountName, password));
+        if (password == null) {
+            // MOD: drop the entry instead of leaving a tombstone behind.
+            mPasswords.remove(accountName);
+        } else {
+            mPasswords.put(accountName, new PasswordItem(accountName, Utils.hashPin(password)));
+        }
 
         persistState();
     }
@@ -173,11 +179,28 @@ public class AccountsData implements AccountChangeListener {
         // mAccountPassword
         String[] passwords = Helpers.parseArray(split, 3);
 
+        boolean migrated = false;
+
         if (passwords != null) {
             for (String passwordSpec : passwords) {
                 PasswordItem item = PasswordItem.fromString(passwordSpec);
                 mPasswords.put(item.accountName, item);
+
+                // MOD: one-time migration of legacy plaintext PINs to hashed storage.
+                if (item.password != null && !item.password.startsWith("h:")) {
+                    String hashed = Utils.hashPin(item.password);
+                    if (hashed != null) {
+                        item.password = hashed;
+                        migrated = true;
+                    }
+                }
             }
+        }
+
+        // MOD: persist the migrated hashes right away; otherwise plaintext
+        // stays on disk until the next unrelated write.
+        if (migrated) {
+            persistState();
         }
 
         // MOD: profile name in field 4 (same pattern as GeneralData string fields)

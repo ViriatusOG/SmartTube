@@ -27,6 +27,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private static final long STREAM_END_THRESHOLD_MS = 180_000;
     private static final long VIDEO_END_THRESHOLD_MS = 3_000;
     private static final int MAX_SABR_ERROR_FIX_ATTEMPTS = 1;
+    private static final int MAX_FORMAT_FIX_ATTEMPTS = 3;
+    private int mFormatFixAttempts;
     private final BufferingDetector mBufferingDetector = new BufferingDetector(this);
     private VideoLoaderController mVideoLoaderController;
     private String mSabrErrorFixVideoId;
@@ -143,6 +145,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onNewVideo(Video item) {
+        mFormatFixAttempts = 0;
         mBufferingDetector.start();
     }
 
@@ -413,6 +416,18 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
         if (isEmbedPlayer()) {
             getPlayer().finish();
+            return;
+        }
+
+        // MOD: give up after repeated failures for the same video: a persistent
+        // error would otherwise toast + reload in an endless loop with no
+        // terminal state.
+        if (++mFormatFixAttempts > MAX_FORMAT_FIX_ATTEMPTS) {
+            String unplayable = getContext().getString(R.string.msg_video_unplayable);
+            MessageHelpers.showLongMessage(getContext(), unplayable);
+            if (getPlayer() != null) {
+                getPlayer().setTitle(unplayable);
+            }
             return;
         }
 

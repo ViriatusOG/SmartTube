@@ -29,18 +29,18 @@ public class PinEditDialog {
             R.id.pin_dot_0, R.id.pin_dot_1, R.id.pin_dot_2, R.id.pin_dot_3
     };
 
-    public static void showPin(Context context, String dialogTitle, OnChange onChange) {
-        showPin(context, dialogTitle, onChange, null);
+    public static AlertDialog showPin(Context context, String dialogTitle, OnChange onChange) {
+        return showPin(context, dialogTitle, onChange, null);
     }
 
-    public static void showPin(Context context, String dialogTitle, OnChange onChange, Runnable onDismiss) {
-        showPin(context, dialogTitle, onChange, onDismiss, null);
+    public static AlertDialog showPin(Context context, String dialogTitle, OnChange onChange, Runnable onDismiss) {
+        return showPin(context, dialogTitle, onChange, onDismiss, null);
     }
 
     /**
      * @param onForgot when not null, a "Forgot PIN?" button is shown below the pad.
      */
-    public static void showPin(Context context, String dialogTitle, OnChange onChange, Runnable onDismiss, Runnable onForgot) {
+    public static AlertDialog showPin(Context context, String dialogTitle, OnChange onChange, Runnable onDismiss, Runnable onForgot) {
         AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.PinDialog);
         LayoutInflater inflater = LayoutInflater.from(context);
         View contentView = inflater.inflate(R.layout.pin_edit_dialog, null);
@@ -115,11 +115,13 @@ public class PinEditDialog {
             // BadTokenException: Unable to add window -- token null is not for an application
             e.printStackTrace();
             MessageHelpers.showMessage(context, e.getMessage());
-            return;
+            return null;
         }
 
         Button firstKey = contentView.findViewById(R.id.pin_key_1);
         firstKey.post(firstKey::requestFocus);
+
+        return configDialog;
     }
 
     /**
@@ -127,16 +129,28 @@ public class PinEditDialog {
      * The {@link OnChange} callback is invoked only when both codes match.
      */
     public static void showPinWithConfirm(Context context, String dialogTitle, String confirmTitle, OnChange onChange) {
-        showPin(context, dialogTitle, firstPin -> {
-            showPin(context, confirmTitle, secondPin -> {
+        // MOD: hold both dialogs so a mismatch can close the stale ones before
+        // restarting the flow (they used to stack up under the new dialog).
+        final AlertDialog[] entry = new AlertDialog[1];
+        final AlertDialog[] confirm = new AlertDialog[1];
+
+        entry[0] = showPin(context, dialogTitle, firstPin -> {
+            confirm[0] = showPin(context, confirmTitle, secondPin -> {
                 if (!firstPin.equals(secondPin)) {
                     MessageHelpers.showMessage(context, R.string.pin_mismatch);
+                    if (confirm[0] != null) {
+                        confirm[0].dismiss();
+                    }
+                    if (entry[0] != null) {
+                        entry[0].dismiss();
+                    }
                     showPinWithConfirm(context, dialogTitle, confirmTitle, onChange);
                     return false;
                 }
 
                 return onChange.onChange(firstPin);
             });
+
             return true;
         });
     }

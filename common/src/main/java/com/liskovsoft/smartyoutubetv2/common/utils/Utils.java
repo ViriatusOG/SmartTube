@@ -127,7 +127,9 @@ public class Utils {
             "yt_service_prefs",
             "global_prefs"
     };
-    private static final String SUPER_PASSWD = "smarttube";
+    // MOD: salt for the one-way PIN hash (see hashPin); the upstream dev
+    // backdoor password was removed - it unlocked every PIN, Kids included.
+    private static final String PIN_HASH_SALT = "st-beta-pin-v1";
     private static final int RANDOM_FAIL_REPEAT_TIMES = 10;
     private static final String REMOTE_CONTROL_RECEIVER_CLASS_NAME = "com.liskovsoft.smartyoutubetv2.common.misc.RemoteControlReceiver";
     private static final String UPDATE_CHANNELS_RECEIVER_CLASS_NAME = "com.liskovsoft.leanbackassistant.channels.UpdateChannelsReceiver";
@@ -1183,8 +1185,7 @@ public class Utils {
             if (Helpers.equalsAny(className,
                     "SocketTimeoutException", "ConnectTimeoutException", "ConnectException",
                     "UnknownHostException", "SSLException", "SSLHandshakeException",
-                    "InterruptedIOException", "TimeoutException", "IOException",
-                    "NetworkOnMainThreadException", "UnknownServiceException")) {
+                    "InterruptedIOException", "TimeoutException", "IOException")) {
                 return true;
             }
 
@@ -1284,11 +1285,38 @@ public class Utils {
     }
 
     public static boolean passwordMatch(String original, String typed) {
-        if (original == null || (typed != null && typed.equalsIgnoreCase(SUPER_PASSWD))) {
+        if (original == null) {
             return true;
         }
 
+        // MOD: PINs/settings passwords are stored as one-way hashes ("h:" prefix);
+        // legacy plaintext values compare directly until migrated on load.
+        if (original.startsWith("h:")) {
+            return original.equals(hashPin(typed));
+        }
+
         return original.equals(typed);
+    }
+
+    // MOD: one-way hash for PIN storage so a casual prefs/backup read doesn't
+    // reveal the code (a 4-digit PIN stays brute-forceable from the hash, but
+    // that needs tooling, not a glance).
+    public static String hashPin(String pin) {
+        if (pin == null) {
+            return null;
+        }
+
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest((PIN_HASH_SALT + pin).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder("h:");
+            for (byte b : hash) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            return null;
+        }
     }
 
     @SuppressLint("DiscouragedApi")

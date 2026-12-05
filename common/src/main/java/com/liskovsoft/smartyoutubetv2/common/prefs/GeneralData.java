@@ -363,16 +363,33 @@ public class GeneralData implements ProfileChangeListener {
     }
 
     public String getSettingsPassword() {
+        // MOD: one-time migration of legacy plaintext passwords to hashed storage.
+        if (mSettingsPassword != null && !mSettingsPassword.startsWith("h:")) {
+            String hashed = Utils.hashPin(mSettingsPassword);
+            if (hashed != null) {
+                mSettingsPassword = hashed;
+                persistState();
+            }
+        }
+
         return mSettingsPassword;
     }
 
     public void setSettingsPassword(String password) {
-        mSettingsPassword = password;
+        mSettingsPassword = Utils.hashPin(password);
 
         persistState();
     }
 
     public String getMasterPassword() {
+        if (mMasterPassword != null && !mMasterPassword.startsWith("h:")) {
+            String hashed = Utils.hashPin(mMasterPassword);
+            if (hashed != null) {
+                mMasterPassword = hashed;
+                persistState();
+            }
+        }
+
         return mMasterPassword;
     }
 

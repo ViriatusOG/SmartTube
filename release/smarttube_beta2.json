@@ -7,6 +7,14 @@
       "https://github.com/ViriatusOG/SmartTube/releases/download/latest/smarttube_beta.apk"
     ]
   },
+  "33.15": {
+    "versionCode": 2505,
+    "changelog": [
+      "Fixed: first video after a long pause could show a load error before retrying (solver runtime idle bug)",
+      "Friendly one-line message for transient stream-check hiccups instead of a stack trace",
+      "Picker code cleanup (dead chip/gear/settings remnants removed)"
+    ]
+  },
   "33.14": {
     "versionCode": 2504,
     "changelog": [

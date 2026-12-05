@@ -422,10 +422,16 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         Log.e(TAG, fullMsg);
 
         if (!Helpers.containsAny(message, "fromNullable result is null")) {
-            // MOD: friendly message for network errors, raw message for other (upstream bug report) errors
-            String userMsg = Utils.isNetworkError(error)
-                    ? getContext().getString(R.string.msg_network_error)
-                    : fullMsg;
+            // MOD: friendly message for network errors and transient solver hiccups
+            // (the app retries immediately after); raw trace for real bugs.
+            String userMsg;
+            if (Utils.isNetworkError(error)) {
+                userMsg = getContext().getString(R.string.msg_network_error);
+            } else if (message != null && message.contains("JsChallengeProviderError")) {
+                userMsg = getContext().getString(R.string.msg_solver_retry);
+            } else {
+                userMsg = fullMsg;
+            }
             MessageHelpers.showLongMessage(getContext(), userMsg);
             if (getPlayer() != null) {
                 getPlayer().setTitle(userMsg);

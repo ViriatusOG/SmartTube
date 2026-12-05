@@ -48,6 +48,7 @@
     <string name="msg_signed_users_only">Signed users only</string>
     <string name="msg_cant_load_content">Can\'t load content.\n1) Turn on watch history.\n2) Check date and time on the device.\n3) Check network connection.\n4) Check your proxy settings.\n5) Try to sign in to your account.\n6) Maybe there is nothing in here.</string>
     <string name="msg_network_error">Network error: can\'t load content.\nPlease check your internet connection and try again.</string>
+    <string name="msg_solver_retry">Stream check hiccup \u2014 retrying\u2026</string>
     <string name="action_retry">Retry</string>
     <string name="title_video_presets">Video presets</string>
     <string name="settings_accounts">Accounts</string>
@@ -97,12 +98,8 @@
     <string name="account_guest">Guest</string>
     <string name="account_kids">Kids</string>
     <string name="account_add">Add account</string>
-    <string name="chip_nothing_saved">Nothing saved</string>
-    <string name="chip_kids_only">Kids only</string>
-    <string name="chip_pin">PIN</string>
     <string name="picker_hint">OK to open · Manage to set PINs · Back twice to quit</string>
     <string name="picker_manage">Manage</string>
-    <string name="account_settings">Settings</string>
     <string name="picker_switch_hint">OK to switch · Manage to set PINs · Back twice to quit</string>
     <string name="splash_loading">Loading…</string>
     <string name="change_account_title">Change account?</string>
@@ -120,10 +117,8 @@
     <string name="manage_accounts">PIN settings</string>
     <string name="change_account_pin">Change %1$s PIN</string>
     <string name="add_account_pin">Add %1$s PIN</string>
-    <string name="remove_account_pin">Remove %1$s PIN</string>
     <string name="change_global_settings_pin">Change global Settings PIN</string>
     <string name="remove_global_settings_pin">Remove global Settings PIN</string>
-    <string name="guest_no_pin_note">Guest can\'t have a PIN · the global PIN guards Settings for every user</string>
     <string name="pin_set">PIN set</string>
     <string name="boot_to_section">Boot to section</string>
     <string name="large_ui">Large UI</string>

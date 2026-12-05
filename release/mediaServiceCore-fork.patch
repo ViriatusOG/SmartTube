@@ -1,0 +1,1317 @@
+diff --git a/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/ContentService.java b/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/ContentService.java
+index 490fd9c..1c34086 100644
+--- a/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/ContentService.java
++++ b/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/ContentService.java
+@@ -34,6 +34,9 @@ public interface ContentService {
+     void clearSearchHistory();
+     void removeSearchTag(String tag);
+ 
++    // MOD: restricted (Kids) mode: safety mode + strict safe search on API queries
++    void setContentRestricted(boolean restricted);
++
+     // RxJava interfaces
+     Observable<List<MediaGroup>> getSearchObserve(String searchText);
+     Observable<List<MediaGroup>> getSearchObserve(String searchText, int options);
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/googleapi/oauth2/manager/OAuth2AccountManager.java b/youtubeapi/src/main/java/com/liskovsoft/googleapi/oauth2/manager/OAuth2AccountManager.java
+index 9236648..2773e5e 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/googleapi/oauth2/manager/OAuth2AccountManager.java
++++ b/youtubeapi/src/main/java/com/liskovsoft/googleapi/oauth2/manager/OAuth2AccountManager.java
+@@ -30,24 +30,26 @@ public class OAuth2AccountManager extends OAuth2AccountManagerBase {
+                 return false;
+             }
+ 
+-            merge(account);
+-
+-            // Don't remove these lines or you won't be able to enter to the account.
+-            while (contains(account)) {
+-                remove(account);
+-            }
+-
+-            return super.add(account);
+-        }
+-
+-        private void merge(Account account) {
+             int index = indexOf(account);
+ 
+             if (index != -1) {
+                 Account matched = get(index);
++
++                // Don't remove these lines or you won't be able to enter to the account.
++                // MOD: purge duplicates but keep the original slot. Re-adding an
++                // existing account (token refresh etc.) used to move it to the end
++                // of the list, so the "Who's watching?" cards kept shuffling order.
++                int dup;
++                while ((dup = indexOf(account, index + 1)) != -1) {
++                    remove(dup);
++                }
++
+                 ((YouTubeAccount) account).merge(matched);
+-                remove(matched);
++
++                return set(index, account) != null;
+             }
++
++            return super.add(account);
+         }
+     };
+ 
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/googlecommon/common/helpers/RetrofitOkHttpHelper.kt b/youtubeapi/src/main/java/com/liskovsoft/googlecommon/common/helpers/RetrofitOkHttpHelper.kt
+index 149c363..6ba564c 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/googlecommon/common/helpers/RetrofitOkHttpHelper.kt
++++ b/youtubeapi/src/main/java/com/liskovsoft/googlecommon/common/helpers/RetrofitOkHttpHelper.kt
+@@ -1,148 +1,148 @@
+-package com.liskovsoft.googlecommon.common.helpers
+-
+-import com.google.net.cronet.okhttptransport.CronetInterceptor
+-import com.liskovsoft.sharedutils.cronet.CronetManager
+-import com.liskovsoft.sharedutils.okhttp.OkHttpManager
+-import com.liskovsoft.youtubeapi.common.helpers.AppConstants
+-import com.liskovsoft.youtubeapi.app.AppService
+-import okhttp3.Headers
+-import okhttp3.HttpUrl
+-import okhttp3.OkHttpClient
+-import okhttp3.Request
+-import java.util.concurrent.CopyOnWriteArrayList
+-
+-internal object RetrofitOkHttpHelper {
+-    private val authSkipList = CopyOnWriteArrayList<Request>() // possible parallel access (ArrayIndexOutOfBoundsException on line 28)
+-
+-    @JvmStatic
+-    val authHeaders = mutableMapOf<String, String>()
+-
+-    @JvmStatic
+-    val client: OkHttpClient by lazy { createClient() }
+-
+-    @JvmStatic
+-    var disableCompression: Boolean = false
+-
+-    @JvmStatic
+-    fun addAuthSkip(request: Request) {
+-        if (!authSkipList.contains(request))
+-            authSkipList.add(request)
+-    }
+-
+-    private val commonHeaders = mapOf(
+-        // Enable compression in production
+-        "Accept-Encoding" to DefaultHeaders.ACCEPT_ENCODING,
+-    )
+-
+-    private val apiHeaders = mapOf(
+-        "User-Agent" to DefaultHeaders.APP_USER_AGENT,
+-        "Referer" to DefaultHeaders.REFERER
+-    )
+-
+-    private val apiPrefixes = arrayOf(
+-        "https://www.googleapis.com/upload/drive/v3",
+-        "https://www.googleapis.com/drive/v3",
+-        "https://m.youtube.com/youtubei/v1/",
+-        "https://www.youtube.com/youtubei/v1/",
+-        "https://youtubei.googleapis.com/youtubei/v1",
+-        "https://www.youtube.com/api/stats/",
+-        "https://clients1.google.com/complete/"
+-    )
+-
+-    /**
+-     * NOTE: visitor header could broke many apis. E.g. VisitorService
+-     */
+-    private val visitorApiSuffixes = arrayOf(
+-        "/youtubei/v1/browse",
+-        "/youtubei/v1/search",
+-        "/youtubei/v1/player",
+-        "/youtubei/v1/reel/",
+-        "/youtubei/v1/next",
+-        "/api/stats/",
+-    )
+-
+-    private val tParamSuffixes = listOf("/browse", "/next", "/reel", "/playlist")
+-
+-    private fun createClient(): OkHttpClient {
+-        val builder = OkHttpManager.instance().client.newBuilder()
+-        addCommonHeaders(builder)
+-        //addCronetInterceptor(builder)
+-        return builder.build()
+-    }
+-
+-    private fun addCommonHeaders(builder: OkHttpClient.Builder) {
+-        builder.addInterceptor { chain ->
+-            val request = chain.request()
+-            val headers = request.headers()
+-            val requestBuilder = request.newBuilder()
+-
+-            applyHeaders(this.commonHeaders, headers, requestBuilder)
+-
+-            val url = request.url().toString()
+-
+-            if (apiPrefixes.any { url.startsWith(it) }) {
+-                val doSkipAuth = authSkipList.remove(request)
+-
+-                // Empty Home fix (anonymous user) and improve Recommendations for everyone
+-                if (visitorApiSuffixes.any { url.contains(it) })
+-                    headers["X-Goog-Visitor-Id"] ?: AppService.instance().visitorData?.let { requestBuilder.header("X-Goog-Visitor-Id", it) }
+-
+-                applyHeaders(this.apiHeaders, headers, requestBuilder)
+-
+-                val tParam = if (tParamSuffixes.any { url.contains(it) }) YouTubeHelper.generateTParameter() else null
+-
+-                if (authHeaders.isEmpty() || doSkipAuth) {
+-                    applyQueryKeys(mapOf("key" to AppConstants.API_KEY, "prettyPrint" to "false", "t" to tParam),
+-                        request, requestBuilder)
+-                } else {
+-                    applyQueryKeys(mapOf("prettyPrint" to "false", "t" to tParam), request, requestBuilder)
+-                    applyHeaders(authHeaders, headers, requestBuilder)
+-                }
+-            }
+-
+-            chain.proceed(requestBuilder.build())
+-        }
+-    }
+-
+-    private fun applyHeaders(newHeaders: Map<String, String?>, oldHeaders: Headers, builder: Request.Builder) {
+-        for (header in newHeaders) {
+-            if (disableCompression && header.key == "Accept-Encoding") {
+-                continue
+-            }
+-
+-            // Don't override existing headers
+-            oldHeaders[header.key] ?: header.value?.let { builder.header(header.key, it) } // NOTE: don't remove null check
+-        }
+-    }
+-
+-    private fun applyQueryKeys(keys: Map<String, String?>, request: Request, builder: Request.Builder) {
+-        val originUrl = request.url()
+-
+-        var newUrlBuilder: HttpUrl.Builder? = null
+-
+-        for (entry in keys) {
+-            // Don't override existing keys
+-            originUrl.queryParameter(entry.key) ?: run {
+-                if (entry.value == null)
+-                    return@run
+-
+-                if (newUrlBuilder == null) {
+-                    newUrlBuilder = originUrl.newBuilder()
+-                }
+-
+-                newUrlBuilder?.addQueryParameter(entry.key, entry.value)
+-            }
+-        }
+-
+-        newUrlBuilder?.run {
+-            builder.url(build())
+-        }
+-    }
+-
+-    private fun addCronetInterceptor(builder: OkHttpClient.Builder) {
+-        val engine = CronetManager.getEngine(AppService.instance().context)
+-        if (engine != null) {
+-            builder.addInterceptor(CronetInterceptor.newBuilder(engine).build())
+-        }
+-    }
++package com.liskovsoft.googlecommon.common.helpers
++
++import com.google.net.cronet.okhttptransport.CronetInterceptor
++import com.liskovsoft.sharedutils.cronet.CronetManager
++import com.liskovsoft.sharedutils.okhttp.OkHttpManager
++import com.liskovsoft.youtubeapi.common.helpers.AppConstants
++import com.liskovsoft.youtubeapi.app.AppService
++import okhttp3.Headers
++import okhttp3.HttpUrl
++import okhttp3.OkHttpClient
++import okhttp3.Request
++import java.util.concurrent.CopyOnWriteArrayList
++
++internal object RetrofitOkHttpHelper {
++    private val authSkipList = CopyOnWriteArrayList<Request>() // possible parallel access (ArrayIndexOutOfBoundsException on line 28)
++
++    @JvmStatic
++    val authHeaders = mutableMapOf<String, String>()
++
++    @JvmStatic
++    val client: OkHttpClient by lazy { createClient() }
++
++    @JvmStatic
++    var disableCompression: Boolean = false
++
++    @JvmStatic
++    fun addAuthSkip(request: Request) {
++        if (!authSkipList.contains(request))
++            authSkipList.add(request)
++    }
++
++    private val commonHeaders = mapOf(
++        // Enable compression in production
++        "Accept-Encoding" to DefaultHeaders.ACCEPT_ENCODING,
++    )
++
++    private val apiHeaders = mapOf(
++        "User-Agent" to DefaultHeaders.APP_USER_AGENT,
++        "Referer" to DefaultHeaders.REFERER
++    )
++
++    private val apiPrefixes = arrayOf(
++        "https://www.googleapis.com/upload/drive/v3",
++        "https://www.googleapis.com/drive/v3",
++        "https://m.youtube.com/youtubei/v1/",
++        "https://www.youtube.com/youtubei/v1/",
++        "https://youtubei.googleapis.com/youtubei/v1",
++        "https://www.youtube.com/api/stats/",
++        "https://clients1.google.com/complete/"
++    )
++
++    /**
++     * NOTE: visitor header could broke many apis. E.g. VisitorService
++     */
++    private val visitorApiSuffixes = arrayOf(
++        "/youtubei/v1/browse",
++        "/youtubei/v1/search",
++        "/youtubei/v1/player",
++        "/youtubei/v1/reel/",
++        "/youtubei/v1/next",
++        "/api/stats/",
++    )
++
++    private val tParamSuffixes = listOf("/browse", "/next", "/reel", "/playlist")
++
++    private fun createClient(): OkHttpClient {
++        val builder = OkHttpManager.instance().client.newBuilder()
++        addCommonHeaders(builder)
++        //addCronetInterceptor(builder)
++        return builder.build()
++    }
++
++    private fun addCommonHeaders(builder: OkHttpClient.Builder) {
++        builder.addInterceptor { chain ->
++            val request = chain.request()
++            val headers = request.headers()
++            val requestBuilder = request.newBuilder()
++
++            applyHeaders(this.commonHeaders, headers, requestBuilder)
++
++            val url = request.url().toString()
++
++            if (apiPrefixes.any { url.startsWith(it) }) {
++                val doSkipAuth = authSkipList.remove(request)
++
++                // Empty Home fix (anonymous user) and improve Recommendations for everyone
++                if (visitorApiSuffixes.any { url.contains(it) })
++                    headers["X-Goog-Visitor-Id"] ?: AppService.instance().visitorData?.let { requestBuilder.header("X-Goog-Visitor-Id", it) }
++
++                applyHeaders(this.apiHeaders, headers, requestBuilder)
++
++                val tParam = if (tParamSuffixes.any { url.contains(it) }) YouTubeHelper.generateTParameter() else null
++
++                if (authHeaders.isEmpty() || doSkipAuth) {
++                    applyQueryKeys(mapOf("key" to AppConstants.API_KEY, "prettyPrint" to "false", "t" to tParam),
++                        request, requestBuilder)
++                } else {
++                    applyQueryKeys(mapOf("prettyPrint" to "false", "t" to tParam), request, requestBuilder)
++                    applyHeaders(authHeaders, headers, requestBuilder)
++                }
++            }
++
++            chain.proceed(requestBuilder.build())
++        }
++    }
++
++    private fun applyHeaders(newHeaders: Map<String, String?>, oldHeaders: Headers, builder: Request.Builder) {
++        for (header in newHeaders) {
++            if (disableCompression && header.key == "Accept-Encoding") {
++                continue
++            }
++
++            // Don't override existing headers
++            oldHeaders[header.key] ?: header.value?.let { builder.header(header.key, it) } // NOTE: don't remove null check
++        }
++    }
++
++    private fun applyQueryKeys(keys: Map<String, String?>, request: Request, builder: Request.Builder) {
++        val originUrl = request.url()
++
++        var newUrlBuilder: HttpUrl.Builder? = null
++
++        for (entry in keys) {
++            // Don't override existing keys
++            originUrl.queryParameter(entry.key) ?: run {
++                if (entry.value == null)
++                    return@run
++
++                if (newUrlBuilder == null) {
++                    newUrlBuilder = originUrl.newBuilder()
++                }
++
++                newUrlBuilder?.addQueryParameter(entry.key, entry.value)
++            }
++        }
++
++        newUrlBuilder?.run {
++            builder.url(build())
++        }
++    }
++
++    private fun addCronetInterceptor(builder: OkHttpClient.Builder) {
++        val engine = CronetManager.getEngine(AppService.instance().context)
++        if (engine != null) {
++            builder.addInterceptor(CronetInterceptor.newBuilder(engine).build())
++        }
++    }
+ }
+\ No newline at end of file
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/AppServiceCore.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/AppServiceCore.java
+index 244ec7a..39cc12d 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/AppServiceCore.java
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/AppServiceCore.java
+@@ -157,6 +157,24 @@ class AppServiceCore {
+         getAppInfoData();
+         getClientData();
+         getPlayerDataExtractor(client);
++
++        // MOD: pre-generate the BotGuard PO token (WebView + attestation chain takes
++        // ~3 s on TV chips). Runs on the splash background thread so the first
++        // video open doesn't pay for it inline.
++        try {
++            PoTokenGate.getPoToken(client != null ? client : AppClient.WEB_DUMMY);
++        } catch (Throwable ignored) {
++            // Warm-up only; playback regenerates the token lazily on failure.
++        }
++
++        // MOD: spin up the V8 signature solver (loads several MB of solver scripts)
++        // while the splash/picker is up, using a known sample nParam.
++        try {
++            getPlayerDataExtractor(client != null ? client : AppClient.WEB_DUMMY)
++                    .bulkSigExtract(java.util.Collections.singletonList("5cNpZqIJ7ixNqU68Y7S"), null);
++        } catch (Throwable ignored) {
++            // Warm-up only; the solver initializes lazily on first real use.
++        }
+     }
+ 
+     protected MediaServiceData getData() {
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/impl/BaseChallengeProvider.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/impl/BaseChallengeProvider.kt
+index 1792518..d8f4467 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/impl/BaseChallengeProvider.kt
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/impl/BaseChallengeProvider.kt
+@@ -1,83 +1,145 @@
+-package com.liskovsoft.youtubeapi.app.nsigsolver.impl
+-
+-import com.eclipsesource.v8.V8
+-import com.eclipsesource.v8.V8ScriptExecutionException
+-import com.liskovsoft.youtubeapi.app.nsigsolver.common.loadScript
+-import com.liskovsoft.youtubeapi.app.nsigsolver.common.withLock
+-import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProviderError
+-import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.JsRuntimeChalBaseJCP
+-import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.Script
+-import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.ScriptSource
+-import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.ScriptType
+-import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.ScriptVariant
+-
+-internal abstract class BaseChallengeProvider: JsRuntimeChalBaseJCP() {
+-    private val tag = BaseChallengeProvider::class.simpleName
+-    private val v8NpmLibFilename = listOf("${libPrefix}polyfill.js", "${libPrefix}meriyah-6.1.4.min.js", "${libPrefix}astring-1.9.0.min.js")
+-    private var v8Runtime: V8? = null
+-    private val v8Lock = Any()
+-
+-    override fun iterScriptSources(): Sequence<Pair<ScriptSource, (ScriptType) -> Script?>> = sequence {
+-        for ((source, func) in super.iterScriptSources()) {
+-            if (source == ScriptSource.WEB || source == ScriptSource.BUILTIN)
+-                yield(Pair(ScriptSource.BUILTIN, ::v8NpmSource))
+-            yield(Pair(source, func))
+-        }
+-    }
+-
+-    private fun v8NpmSource(scriptType: ScriptType): Script? {
+-        if (scriptType != ScriptType.LIB)
+-            return null
+-        // V8-specific lib scripts that uses Deno NPM imports
+-        val code = loadScript(v8NpmLibFilename, "Failed to read v8 challenge solver lib script")
+-        return Script(scriptType, ScriptVariant.V8_NPM, ScriptSource.BUILTIN, scriptVersion, code)
+-    }
+-
+-    override fun runJsRuntime(stdin: String): String {
+-        synchronized(v8Lock) {
+-            initRuntime()
+-
+-            val result = runV8(stdin)
+-
+-            shutdownIfNeeded()
+-
+-            return result
+-        }
+-    }
+-
+-    private fun runV8(stdin: String): String {
+-        val runtime = v8Runtime ?: throw JsChallengeProviderError("V8 runtime not initialized yet")
+-        try {
+-            return runtime.withLock {
+-                it.executeStringScript(stdin) ?: throw JsChallengeProviderError("V8 runtime error: empty response")
+-            }
+-        } catch (e: V8ScriptExecutionException) {
+-            if (e.message?.contains("Invalid or unexpected token") ?: false)
+-                ie.cache.clear(cacheSection) // cached data broken?
+-            throw JsChallengeProviderError("V8 runtime error: ${e.message}", e)
+-        }
+-    }
+-
+-    private fun initRuntime() {
+-        if (v8Runtime != null)
+-            return
+-        v8Runtime = V8.createV8Runtime()
+-        runV8(constructCommonStdin()) // ignore the result, just warm up
+-    }
+-
+-    private fun disposeRuntime() {
+-        val runtime = v8Runtime ?: return
+-
+-        // NOTE: getting lock fixes "Invalid V8 thread access: the locker has been released!"
+-        runtime.withLock {
+-            it.release(false)
+-        }
+-        v8Runtime = null
+-    }
+-
+-    private fun shutdownIfNeeded() {
+-        // NOTE: Possible Invalid thread access if using RxHelper runAsync
+-        // NOTE: Shutdown should run on the same thread that created V8 engine.
+-        disposeRuntime()
+-    }
++package com.liskovsoft.youtubeapi.app.nsigsolver.impl
++
++import com.eclipsesource.v8.V8
++import com.eclipsesource.v8.V8ScriptExecutionException
++import com.liskovsoft.sharedutils.mylogger.Log
++import com.liskovsoft.youtubeapi.app.nsigsolver.common.loadScript
++import com.liskovsoft.youtubeapi.app.nsigsolver.common.withLock
++import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProviderError
++import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.JsRuntimeChalBaseJCP
++import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.Script
++import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.ScriptSource
++import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.ScriptType
++import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.ScriptVariant
++
++internal abstract class BaseChallengeProvider: JsRuntimeChalBaseJCP() {
++    private val tag = BaseChallengeProvider::class.simpleName
++    private val v8NpmLibFilename = listOf("${libPrefix}polyfill.js", "${libPrefix}meriyah-6.1.4.min.js", "${libPrefix}astring-1.9.0.min.js")
++    private var v8Runtime: V8? = null
++    private var lastRunMs: Long = 0
++    private var installedPlayerUrl: String? = null
++
++    private val solverExecutor by lazy {
++        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
++            Thread(r, "SigSolverV8").apply { isDaemon = true }
++        }
++    }
++
++    companion object {
++        private const val RUNTIME_IDLE_TIMEOUT_MS = 5 * 60_000L
++    }
++
++    override fun iterScriptSources(): Sequence<Pair<ScriptSource, (ScriptType) -> Script?>> = sequence {
++        for ((source, func) in super.iterScriptSources()) {
++            if (source == ScriptSource.WEB || source == ScriptSource.BUILTIN)
++                yield(Pair(ScriptSource.BUILTIN, ::v8NpmSource))
++            yield(Pair(source, func))
++        }
++    }
++
++    private fun v8NpmSource(scriptType: ScriptType): Script? {
++        if (scriptType != ScriptType.LIB)
++            return null
++        // V8-specific lib scripts that uses Deno NPM imports
++        val code = loadScript(v8NpmLibFilename, "Failed to read v8 challenge solver lib script")
++        return Script(scriptType, ScriptVariant.V8_NPM, ScriptSource.BUILTIN, scriptVersion, code)
++    }
++
++    override fun runJsRuntime(stdin: String, expectedPlayerUrl: String?): String {
++        return solverExecutor.submit<String> {
++            // MOD: the V8 runtime used to be created and destroyed on every video open:
++            // loading polyfill/meriyah/solver scripts took ~1.5 s each time on TV chips.
++            // V8 is thread-affine, so pin all work to one dedicated thread and keep the
++            // runtime warm between videos, releasing it after an idle timeout.
++            // NOTE: keep lastRunMs in sync with runtime creation time so a freshly
++            // initialized runtime is never considered idle.
++            disposeIfIdle()
++            initRuntime()
++
++            // MOD: hasInstalledPlayer() and this task are separate executor calls; the
++            // installed player can vanish (idle dispose) or be replaced by a concurrent
++            // install in between. Verify INSIDE the same task so a solve can never
++            // reference a __PLAYER global that isn't there (ReferenceError -> the
++            // "loadFormatInfo error" toast on the first video after a quiet TV).
++            if (expectedPlayerUrl != null && installedPlayerUrl != expectedPlayerUrl)
++                throw JsChallengeProviderError("Installed player mismatch: expected $expectedPlayerUrl, found $installedPlayerUrl")
++
++            try {
++                runV8(stdin).also { lastRunMs = System.currentTimeMillis() }
++            } catch (e: Exception) {
++                disposeRuntime() // recreate a pristine runtime on the next call
++                throw e
++            }
++        }.get()
++    }
++
++    private fun disposeIfIdle() {
++        if (v8Runtime != null && lastRunMs > 0 && System.currentTimeMillis() - lastRunMs > RUNTIME_IDLE_TIMEOUT_MS) {
++            Log.w(tag, "Solver runtime idle >5min, releasing")
++            disposeRuntime() // recreate a pristine runtime on the next call
++        }
++    }
++
++    // MOD: hoist the ~3.6 MB preprocessed player JS into a runtime global once per
++    // session instead of re-embedding it in every solve request (~1.2 s per video).
++    override fun hasInstalledPlayer(playerUrl: String): Boolean {
++        return solverExecutor.submit<Boolean> {
++            // MOD: idle-aware: an expired runtime is disposed here (clearing the
++            // installed-player slot) so the caller sees false and reinstalls
++            // instead of solving against a dead __PLAYER global.
++            disposeIfIdle()
++            v8Runtime != null && installedPlayerUrl == playerUrl
++        }.get()
++    }
++
++    override fun installPlayer(playerUrl: String, player: String): Boolean {
++        return solverExecutor.submit<Boolean> {
++            try {
++                initRuntime()
++                lastRunMs = System.currentTimeMillis()
++
++                runV8("var __PLAYER = ${com.google.gson.Gson().toJson(player)}; typeof __PLAYER")
++                installedPlayerUrl = playerUrl
++                true
++            } catch (e: Exception) {
++                false
++            }
++        }.get()
++    }
++
++    private fun runV8(stdin: String): String {
++        val runtime = v8Runtime ?: throw JsChallengeProviderError("V8 runtime not initialized yet")
++        try {
++            return runtime.withLock {
++                it.executeStringScript(stdin) ?: throw JsChallengeProviderError("V8 runtime error: empty response")
++            }
++        } catch (e: V8ScriptExecutionException) {
++            if (e.message?.contains("Invalid or unexpected token") ?: false)
++                ie.cache.clear(cacheSection) // cached data broken?
++            throw JsChallengeProviderError("V8 runtime error: ${e.message}", e)
++        }
++    }
++
++    private fun initRuntime() {
++        if (v8Runtime != null)
++            return
++        v8Runtime = V8.createV8Runtime()
++        try {
++            runV8(constructCommonStdin()) // ignore the result, just warm up
++        } catch (e: Exception) {
++            disposeRuntime() // never keep a half-initialized runtime around
++            throw e
++        }
++    }
++
++    private fun disposeRuntime() {
++        val runtime = v8Runtime ?: return
++
++        // NOTE: getting lock fixes "Invalid V8 thread access: the locker has been released!"
++        runtime.withLock {
++            it.release(false)
++        }
++        v8Runtime = null
++        installedPlayerUrl = null
++    }
+ }
+\ No newline at end of file
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/runtime/JsRuntimeChalBaseJCP.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/runtime/JsRuntimeChalBaseJCP.kt
+index e95267d..4da13d4 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/runtime/JsRuntimeChalBaseJCP.kt
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/runtime/JsRuntimeChalBaseJCP.kt
+@@ -1,177 +1,232 @@
+-package com.liskovsoft.youtubeapi.app.nsigsolver.runtime
+-
+-import com.google.gson.Gson
+-import com.google.gson.JsonSyntaxException
+-import com.liskovsoft.sharedutils.mylogger.Log
+-import com.liskovsoft.youtubeapi.app.nsigsolver.common.CachedData
+-import com.liskovsoft.youtubeapi.app.nsigsolver.common.loadScript
+-import com.liskovsoft.youtubeapi.app.nsigsolver.provider.ChallengeOutput
+-import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProvider
+-import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProviderError
+-import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProviderRejectedRequest
+-import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProviderResponse
+-import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeRequest
+-import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeResponse
+-import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeType
+-
+-internal abstract class JsRuntimeChalBaseJCP: JsChallengeProvider() {
+-    private val tag = JsRuntimeChalBaseJCP::class.simpleName
+-    protected abstract val cacheSection: String
+-
+-    private val jcpGuideUrl = "https://github.com/yt-dlp/yt-dlp/wiki/YouTube-JS-Challenges"
+-    private val repository = "yt-dlp/ejs"
+-    override val supportedTypes = listOf(JsChallengeType.N, JsChallengeType.SIG)
+-    protected val scriptVersion = "0.0.1"
+-    protected val libPrefix = "nsigsolver/"
+-
+-    private val scriptFilenames = mapOf(
+-        ScriptType.LIB to "${libPrefix}yt.solver.lib.js",
+-        ScriptType.CORE to "${libPrefix}yt.solver.core.js"
+-    )
+-
+-    private val minScriptFilenames = mapOf(
+-        ScriptType.LIB to "yt.solver.lib.min.js",
+-        ScriptType.CORE to "yt.solver.core.min.js"
+-    )
+-
+-    protected abstract fun runJsRuntime(stdin: String): String
+-
+-    override fun realBulkSolve(requests: List<JsChallengeRequest>): Sequence<JsChallengeProviderResponse> = sequence {
+-        val grouped: Map<String, List<JsChallengeRequest>> = requests.groupBy { it.input.playerUrl }
+-
+-        for ((playerUrl, groupedRequests) in grouped) {
+-            val data = ie.cache.load(cacheSection, "player:$playerUrl")
+-            var player = data?.code
+-
+-            val cached = if (player != null) {
+-                true
+-            } else {
+-                player = getPlayer(playerUrl)
+-                false
+-            }
+-
+-            val stdin = constructStdin(player, cached, groupedRequests)
+-            val stdout = runJsRuntime(stdin)
+-
+-            val gson = Gson()
+-            val output: SolverOutput = try {
+-                gson.fromJson(stdout, solverOutputType)
+-            } catch (e: JsonSyntaxException) {
+-                throw JsChallengeProviderError("Cannot parse solver output", e)
+-            }
+-
+-            if (output.type == "error")
+-                throw JsChallengeProviderError(output.error ?: "Unknown solver output error")
+-
+-            val preprocessed = output.preprocessed_player
+-            if (preprocessed != null)
+-                ie.cache.store(cacheSection, "player:$playerUrl", CachedData(preprocessed))
+-
+-            for ((request, responseData) in groupedRequests.zip(output.responses)) {
+-                if (responseData.type == "error") {
+-                    yield(JsChallengeProviderResponse(
+-                        request, null, JsChallengeProviderError(responseData.error ?: "Unknown solver output error")))
+-                } else {
+-                    yield(JsChallengeProviderResponse(
+-                        request, JsChallengeResponse(request.type, ChallengeOutput(responseData.data))
+-                    ))
+-                }
+-            }
+-        }
+-    }
+-
+-    private fun constructStdin(player: String, preprocessed: Boolean, requests: List<JsChallengeRequest>): String {
+-        val jsonRequests = requests.map { request ->
+-            mapOf(
+-                // TODO: i despise nsig name
+-                //"type" to if (request.type.value == "n") "nsig" else request.type.value,
+-                "type" to request.type.value,
+-                "challenges" to request.input.challenges
+-            )
+-        }
+-        val data = if (preprocessed) {
+-            mapOf(
+-                "type" to "preprocessed",
+-                "preprocessed_player" to player,
+-                "requests" to jsonRequests
+-            )
+-        } else {
+-            mapOf(
+-                "type" to "player",
+-                "player" to player,
+-                "requests" to jsonRequests,
+-                "output_preprocessed" to true
+-            )
+-        }
+-        val gson = Gson()
+-        val jsonData = gson.toJson(data)
+-        return """
+-        JSON.stringify(jsc($jsonData));
+-        """
+-    }
+-
+-    protected fun constructCommonStdin(): String {
+-        return """
+-        ${libScript.code}
+-        ${coreScript.code}
+-        "";
+-        """
+-    }
+-
+-    // region: challenge solver script
+-
+-    private val libScript: Script by lazy {
+-        getScript(ScriptType.LIB)
+-    }
+-
+-    private val coreScript: Script by lazy {
+-        getScript(ScriptType.CORE)
+-    }
+-
+-    private fun getScript(scriptType: ScriptType): Script {
+-        for ((_, fromSource) in iterScriptSources()) {
+-            val script = fromSource(scriptType)
+-            if (script == null)
+-                continue
+-            if (script.version != scriptVersion)
+-                Log.w(tag, "Challenge solver ${scriptType.value} script version ${script.version} " +
+-                        "is not supported (source: ${script.source.value}, supported version: $scriptVersion)")
+-
+-            Log.d(tag, "Using challenge solver ${script.type.value} script v${script.version} " +
+-                    "(source: ${script.source.value}, variant: ${script.variant.value})")
+-            return script
+-        }
+-        throw JsChallengeProviderRejectedRequest("No usable challenge solver ${scriptType.value} script available")
+-    }
+-
+-    protected open fun iterScriptSources(): Sequence<Pair<ScriptSource, (scriptType: ScriptType) -> Script?>> = sequence {
+-        yieldAll(listOf(
+-            Pair(ScriptSource.CACHE, ::cachedSource),
+-            Pair(ScriptSource.BUILTIN, ::builtinSource),
+-            Pair(ScriptSource.WEB, ::webReleaseSource)
+-        ))
+-    }
+-
+-    private fun cachedSource(scriptType: ScriptType): Script? {
+-        val data = ie.cache.load(cacheSection, scriptType.value) ?: return null
+-        return Script(scriptType,
+-            ScriptVariant.valueOf(data.variant ?: "unknown"), ScriptSource.CACHE, data.version ?: "unknown", data.code)
+-    }
+-
+-    private fun builtinSource(scriptType: ScriptType): Script? {
+-        val fileName = scriptFilenames[scriptType] ?: return null
+-        val code = loadScript(fileName, "Failed to read builtin challenge solver ${scriptType.value}")
+-        return Script(scriptType, ScriptVariant.UNMINIFIED, ScriptSource.BUILTIN, scriptVersion, code)
+-    }
+-
+-    private fun webReleaseSource(scriptType: ScriptType): Script? {
+-        val fileName = minScriptFilenames[scriptType] ?: return null
+-        val url = "https://github.com/$repository/releases/download/$scriptVersion/$fileName"
+-        val code = ie.downloadWebpageWithRetries(url, "[${tag}] Failed to download challenge solver ${scriptType.value} script")
+-        Log.d(tag, "[${tag}] Downloading challenge solver ${scriptType.value} script from $url")
+-        ie.cache.store(cacheSection, scriptType.value, CachedData(code))
+-        return Script(scriptType, ScriptVariant.MINIFIED, ScriptSource.WEB, scriptVersion, code)
+-    }
+-
+-    // endregion: challenge solver script
++package com.liskovsoft.youtubeapi.app.nsigsolver.runtime
++
++import com.google.gson.Gson
++import com.google.gson.JsonSyntaxException
++import com.liskovsoft.sharedutils.mylogger.Log
++import com.liskovsoft.youtubeapi.app.nsigsolver.common.CachedData
++import com.liskovsoft.youtubeapi.app.nsigsolver.common.loadScript
++import com.liskovsoft.youtubeapi.app.nsigsolver.provider.ChallengeOutput
++import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProvider
++import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProviderError
++import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProviderRejectedRequest
++import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProviderResponse
++import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeRequest
++import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeResponse
++import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeType
++
++internal abstract class JsRuntimeChalBaseJCP: JsChallengeProvider() {
++    private val tag = JsRuntimeChalBaseJCP::class.simpleName
++    protected abstract val cacheSection: String
++
++    private val jcpGuideUrl = "https://github.com/yt-dlp/yt-dlp/wiki/YouTube-JS-Challenges"
++    private val repository = "yt-dlp/ejs"
++    override val supportedTypes = listOf(JsChallengeType.N, JsChallengeType.SIG)
++    protected val scriptVersion = "0.0.1"
++    protected val libPrefix = "nsigsolver/"
++
++    private val scriptFilenames = mapOf(
++        ScriptType.LIB to "${libPrefix}yt.solver.lib.js",
++        ScriptType.CORE to "${libPrefix}yt.solver.core.js"
++    )
++
++    private val minScriptFilenames = mapOf(
++        ScriptType.LIB to "yt.solver.lib.min.js",
++        ScriptType.CORE to "yt.solver.core.min.js"
++    )
++
++    protected abstract fun runJsRuntime(stdin: String, expectedPlayerUrl: String?): String
++
++    // MOD: runtime keep-alive support. The preprocessed player JS is ~3.6 MB;
++    // re-serializing (Gson escaping ~0.6 s) and re-parsing it inside V8 (~0.6 s)
++    // on every video open was a big chunk of the playback slow path.
++    // Subclasses with a persistent runtime can hoist the player into a global JS
++    // variable once (installPlayer) and then solve requests by reference only.
++    protected open fun hasInstalledPlayer(playerUrl: String): Boolean = false
++    protected open fun installPlayer(playerUrl: String, player: String): Boolean = false
++
++    override fun realBulkSolve(requests: List<JsChallengeRequest>): Sequence<JsChallengeProviderResponse> = sequence {
++        val grouped: Map<String, List<JsChallengeRequest>> = requests.groupBy { it.input.playerUrl }
++
++        for ((playerUrl, groupedRequests) in grouped) {
++            var installed = hasInstalledPlayer(playerUrl)
++            var player: String? = null
++            var cached = installed
++
++            if (!installed) {
++                val data = ie.cache.load(cacheSection, "player:$playerUrl")
++                player = data?.code
++
++                cached = if (player != null) {
++                    true
++                } else {
++                    player = getPlayer(playerUrl)
++                    false
++                }
++
++                // Keep the preprocessed player inside the runtime for future solves.
++                if (cached) {
++                    installed = installPlayer(playerUrl, player!!)
++                }
++            }
++
++            val stdin = constructStdin(player ?: "", cached, groupedRequests, installed)
++            val stdout = try {
++                runJsRuntime(stdin, if (installed) playerUrl else null)
++            } catch (e: JsChallengeProviderError) {
++                if (!installed)
++                    throw e
++                // MOD: the installed player vanished (idle dispose raced the check) or
++                // was replaced by a concurrent install. Fall back to the self-contained
++                // embedded-player stdin and re-install afterwards so future solves
++                // stay fast. Without this the first solve after a quiet TV used to
++                // fail once with a ReferenceError on the __PLAYER global.
++                Log.w(tag, "Installed player unavailable ($playerUrl), embedded fallback: ${e.message}")
++                val data2 = ie.cache.load(cacheSection, "player:$playerUrl")
++                var fallbackPlayer = data2?.code
++                val fallbackCached = fallbackPlayer != null
++                if (fallbackPlayer == null)
++                    fallbackPlayer = getPlayer(playerUrl)
++                if (fallbackPlayer == null)
++                    throw e
++                val stdout2 = runJsRuntime(constructStdin(fallbackPlayer, fallbackCached, groupedRequests, false), null)
++                if (fallbackCached)
++                    installPlayer(playerUrl, fallbackPlayer)
++                stdout2
++            }
++
++            val gson = Gson()
++            val output: SolverOutput = try {
++                gson.fromJson(stdout, solverOutputType)
++            } catch (e: JsonSyntaxException) {
++                throw JsChallengeProviderError("Cannot parse solver output", e)
++            }
++
++            if (output.type == "error")
++                throw JsChallengeProviderError(output.error ?: "Unknown solver output error")
++
++            val preprocessed = output.preprocessed_player
++            if (preprocessed != null)
++                ie.cache.store(cacheSection, "player:$playerUrl", CachedData(preprocessed))
++
++            for ((request, responseData) in groupedRequests.zip(output.responses)) {
++                if (responseData.type == "error") {
++                    yield(JsChallengeProviderResponse(
++                        request, null, JsChallengeProviderError(responseData.error ?: "Unknown solver output error")))
++                } else {
++                    yield(JsChallengeProviderResponse(
++                        request, JsChallengeResponse(request.type, ChallengeOutput(responseData.data))
++                    ))
++                }
++            }
++        }
++    }
++
++    private fun constructStdin(player: String, preprocessed: Boolean, requests: List<JsChallengeRequest>, installed: Boolean = false): String {
++        val jsonRequests = requests.map { request ->
++            mapOf(
++                // TODO: i despise nsig name
++                //"type" to if (request.type.value == "n") "nsig" else request.type.value,
++                "type" to request.type.value,
++                "challenges" to request.input.challenges
++            )
++        }
++
++        // MOD: player already hoisted into the runtime, send only the challenges
++        if (installed && preprocessed) {
++            val jsonData = Gson().toJson(mapOf(
++                "type" to "preprocessed",
++                "preprocessed_player" to "__PLAYER_JS_GLOBAL__",
++                "requests" to jsonRequests
++            ))
++            // Replace the placeholder string with the global variable reference
++            return """
++            JSON.stringify(jsc(${jsonData.replace("\"__PLAYER_JS_GLOBAL__\"", "__PLAYER")}));
++            """
++        }
++
++        val data = if (preprocessed) {
++            mapOf(
++                "type" to "preprocessed",
++                "preprocessed_player" to player,
++                "requests" to jsonRequests
++            )
++        } else {
++            mapOf(
++                "type" to "player",
++                "player" to player,
++                "requests" to jsonRequests,
++                "output_preprocessed" to true
++            )
++        }
++        val gson = Gson()
++        val jsonData = gson.toJson(data)
++        return """
++        JSON.stringify(jsc($jsonData));
++        """
++    }
++
++    protected fun constructCommonStdin(): String {
++        return """
++        ${libScript.code}
++        ${coreScript.code}
++        "";
++        """
++    }
++
++    // region: challenge solver script
++
++    private val libScript: Script by lazy {
++        getScript(ScriptType.LIB)
++    }
++
++    private val coreScript: Script by lazy {
++        getScript(ScriptType.CORE)
++    }
++
++    private fun getScript(scriptType: ScriptType): Script {
++        for ((_, fromSource) in iterScriptSources()) {
++            val script = fromSource(scriptType)
++            if (script == null)
++                continue
++            if (script.version != scriptVersion)
++                Log.w(tag, "Challenge solver ${scriptType.value} script version ${script.version} " +
++                        "is not supported (source: ${script.source.value}, supported version: $scriptVersion)")
++
++            Log.d(tag, "Using challenge solver ${script.type.value} script v${script.version} " +
++                    "(source: ${script.source.value}, variant: ${script.variant.value})")
++            return script
++        }
++        throw JsChallengeProviderRejectedRequest("No usable challenge solver ${scriptType.value} script available")
++    }
++
++    protected open fun iterScriptSources(): Sequence<Pair<ScriptSource, (scriptType: ScriptType) -> Script?>> = sequence {
++        yieldAll(listOf(
++            Pair(ScriptSource.CACHE, ::cachedSource),
++            Pair(ScriptSource.BUILTIN, ::builtinSource),
++            Pair(ScriptSource.WEB, ::webReleaseSource)
++        ))
++    }
++
++    private fun cachedSource(scriptType: ScriptType): Script? {
++        val data = ie.cache.load(cacheSection, scriptType.value) ?: return null
++        return Script(scriptType,
++            ScriptVariant.valueOf(data.variant ?: "unknown"), ScriptSource.CACHE, data.version ?: "unknown", data.code)
++    }
++
++    private fun builtinSource(scriptType: ScriptType): Script? {
++        val fileName = scriptFilenames[scriptType] ?: return null
++        val code = loadScript(fileName, "Failed to read builtin challenge solver ${scriptType.value}")
++        return Script(scriptType, ScriptVariant.UNMINIFIED, ScriptSource.BUILTIN, scriptVersion, code)
++    }
++
++    private fun webReleaseSource(scriptType: ScriptType): Script? {
++        val fileName = minScriptFilenames[scriptType] ?: return null
++        val url = "https://github.com/$repository/releases/download/$scriptVersion/$fileName"
++        val code = ie.downloadWebpageWithRetries(url, "[${tag}] Failed to download challenge solver ${scriptType.value} script")
++        Log.d(tag, "[${tag}] Downloading challenge solver ${scriptType.value} script from $url")
++        ie.cache.store(cacheSection, scriptType.value, CachedData(code))
++        return Script(scriptType, ScriptVariant.MINIFIED, ScriptSource.WEB, scriptVersion, code)
++    }
++
++    // endregion: challenge solver script
+ }
+\ No newline at end of file
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/common/helpers/PostDataHelper.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/common/helpers/PostDataHelper.java
+index 3d5bbbc..8c52a2d 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/common/helpers/PostDataHelper.java
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/common/helpers/PostDataHelper.java
+@@ -4,12 +4,33 @@ import com.liskovsoft.googlecommon.common.locale.LocaleManager;
+ import com.liskovsoft.youtubeapi.app.AppService;
+ 
+ public class PostDataHelper {
++    // MOD: Kids profile turns on restricted mode (safety mode / strict safe search)
++    private static boolean sRestricted;
++
++    public static void setRestricted(boolean restricted) {
++        sRestricted = restricted;
++    }
++
++    public static boolean isRestricted() {
++        return sRestricted;
++    }
++
++    /** MOD: swap the hard-coded safety flags in the TV query templates. */
++    private static String restrict(String query) {
++        if (!sRestricted || query == null) {
++            return query;
++        }
++
++        return query.replace("\"enableSafetyMode\":false,\"lockedSafetyMode\":false",
++                "\"enableSafetyMode\":true,\"lockedSafetyMode\":true");
++    }
++
+     public static String createQueryTV_UA(String data) {
+-        return createQuery(AppClient.TV.getBrowseTemplate(), null, data, "uk", "UA");
++        return restrict(createQuery(AppClient.TV.getBrowseTemplate(), null, data, "uk", "UA"));
+     }
+ 
+     public static String createQueryTV(String data) {
+-        return createQuery(AppClient.TV.getBrowseTemplate(), data);
++        return restrict(createQuery(AppClient.TV.getBrowseTemplate(), data));
+     }
+ 
+     /**
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/search/SearchApiHelper.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/search/SearchApiHelper.java
+index 1d77b06..35b21dc 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/search/SearchApiHelper.java
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/search/SearchApiHelper.java
+@@ -1,36 +1,38 @@
+-package com.liskovsoft.youtubeapi.search;
+-
+-import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper;
+-
+-public class SearchApiHelper {
+-    private static final String FIRST_SEARCH = "\"query\":\"%s\"";
+-    private static final String FIRST_SEARCH_EXT = "\"query\":\"%s\",\"params\":\"%s\"";
+-    private static final String CONTINUATION_SEARCH = "\"continuation\":\"%s\"";
+-
+-    public static String getSearchQuery(String searchText) {
+-        return getSearchQuery(searchText, -1);
+-    }
+-
+-    public static String getSearchQuery(String searchText, int options) {
+-        String params = SearchFilterHelper.toParams(options);
+-        String search = params != null ?
+-                String.format(FIRST_SEARCH_EXT, escape(searchText), params) : String.format(FIRST_SEARCH, escape(searchText));
+-        return PostDataHelper.createQueryTV(search);
+-    }
+-
+-    /**
+-     * Get data param for the next search
+-     * @param nextPageKey SearchResult#getNextPageKey()
+-     * @return data param
+-     */
+-    public static String getContinuationQuery(String nextPageKey) {
+-        String continuation = String.format(CONTINUATION_SEARCH, nextPageKey);
+-        return PostDataHelper.createQueryTV(continuation);
+-    }
+-
+-    private static String escape(String text) {
+-        return text
+-                .replaceAll("'", "\\\\'")
+-                .replaceAll("\"", "\\\\\"");
+-    }
+-}
++package com.liskovsoft.youtubeapi.search;
++
++import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper;
++
++public class SearchApiHelper {
++    private static final String FIRST_SEARCH = "\"query\":\"%s\"";
++    private static final String FIRST_SEARCH_EXT = "\"query\":\"%s\",\"params\":\"%s\"";
++    private static final String CONTINUATION_SEARCH = "\"continuation\":\"%s\"";
++    // MOD: SafeSearch strict filter (used by the Kids profile)
++    private static final String KIDS_SAFE_SEARCH_PARAMS = "EgIYAQ==";
++
++    public static String getSearchQuery(String searchText) {
++        return getSearchQuery(searchText, -1);
++    }
++
++    public static String getSearchQuery(String searchText, int options) {
++        String params = PostDataHelper.isRestricted() ? KIDS_SAFE_SEARCH_PARAMS : SearchFilterHelper.toParams(options);
++        String search = params != null ?
++                String.format(FIRST_SEARCH_EXT, escape(searchText), params) : String.format(FIRST_SEARCH, escape(searchText));
++        return PostDataHelper.createQueryTV(search);
++    }
++
++    /**
++     * Get data param for the next search
++     * @param nextPageKey SearchResult#getNextPageKey()
++     * @return data param
++     */
++    public static String getContinuationQuery(String nextPageKey) {
++        String continuation = String.format(CONTINUATION_SEARCH, nextPageKey);
++        return PostDataHelper.createQueryTV(continuation);
++    }
++
++    private static String escape(String text) {
++        return text
++                .replaceAll("'", "\\\\'")
++                .replaceAll("\"", "\\\\\"");
++    }
++}
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/YouTubeContentService.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/YouTubeContentService.java
+index e6061e2..b050414 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/YouTubeContentService.java
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/YouTubeContentService.java
+@@ -12,6 +12,7 @@ import com.liskovsoft.youtubeapi.actions.ActionsService;
+ import com.liskovsoft.youtubeapi.actions.ActionsServiceWrapper;
+ import com.liskovsoft.youtubeapi.browse.v2.BrowseService2;
+ import com.liskovsoft.youtubeapi.browse.v2.BrowseService2Wrapper;
++import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper;
+ import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.SearchContinuationMediaGroup;
+ import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.SearchSectionMediaGroup;
+ import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.SuggestionsGroup;
+@@ -667,6 +668,12 @@ class YouTubeContentService implements ContentService {
+         getSearchService2().removeTag(tag);
+     }
+ 
++    // MOD: Kids profile: safety mode + strict safe search on API queries
++    @Override
++    public void setContentRestricted(boolean restricted) {
++        PostDataHelper.setRestricted(restricted);
++    }
++
+     @NonNull
+     private static YouTubeSignInService getSignInService() {
+         return YouTubeSignInService.instance();
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/YouTubeAccountManager.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/YouTubeAccountManager.java
+index acb3646..119b539 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/YouTubeAccountManager.java
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/YouTubeAccountManager.java
+@@ -39,25 +39,29 @@ public class YouTubeAccountManager {
+                 return false;
+             }
+ 
+-            mergeAndRemove(account);
+-
+-            return super.add(account);
+-        }
+-
+-        private void mergeAndRemove(Account account) {
+             int index = indexOf(account);
+ 
+-            if (index != -1) {
+-                Account matched = get(index);
++            if (index == -1) {
++                return super.add(account);
++            }
+ 
+-                // Don't remove these lines or you won't be able to enter to the account.
+-                while (contains(account)) {
+-                    remove(account);
+-                }
++            Account matched = get(index);
+ 
+-                // Do merge after the remove not before!!!
+-                ((YouTubeAccount) account).merge(matched);
++            // Don't remove these lines or you won't be able to enter to the account.
++            // MOD: purge duplicates but keep the original slot, so re-adding an
++            // existing account (token refresh etc.) doesn't move it to the end
++            // of the list ("Who's watching?" cards used to keep shuffling).
++            int dup;
++            while ((dup = indexOf(account, index + 1)) != -1) {
++                remove(dup);
+             }
++
++            // Do merge after the remove not before!!!
++            ((YouTubeAccount) account).merge(matched);
++
++            set(index, account);
++
++            return true;
+         }
+     };
+ 
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/videoinfo/V2/VideoInfoService.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/videoinfo/V2/VideoInfoService.java
+index 2d3ac9b..67d1ac5 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/videoinfo/V2/VideoInfoService.java
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/videoinfo/V2/VideoInfoService.java
+@@ -2,11 +2,14 @@ package com.liskovsoft.youtubeapi.videoinfo.V2;
+ 
+ import androidx.annotation.Nullable;
+ 
++import com.google.gson.Gson;
++import com.google.gson.reflect.TypeToken;
+ import com.liskovsoft.sharedutils.helpers.Helpers;
+ import com.liskovsoft.sharedutils.mylogger.Log;
+ import com.liskovsoft.youtubeapi.common.helpers.AppClient;
+ import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper;
+ import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
++import com.liskovsoft.youtubeapi.service.internal.MediaServicePrefs;
+ import com.liskovsoft.youtubeapi.innertube.initialresponse.InitialResponseService;
+ import com.liskovsoft.youtubeapi.videoinfo.VideoInfoServiceBase;
+ import com.liskovsoft.youtubeapi.videoinfo.models.CaptionTrack;
+@@ -28,8 +31,15 @@ public class VideoInfoService extends VideoInfoServiceBase {
+     private final VideoInfoApi mVideoInfoApi;
+     private boolean mUseAuth;
+     private List<TranslationLanguage> mCachedTranslationLanguages;
++    private boolean mTranslationCacheRestored;
+     private boolean mIsRestrictedVideosAllowed = true;
+ 
++    // MOD: the translation languages list is global (not per video), but used to be
++    // cached in memory only. So the first video of every session paid for an extra
++    // full /player request (WEB_DUMMY) just to obtain it. Persist it instead.
++    private static final String TRANSLATION_LANGUAGES_CACHE = "translation_languages_cache";
++    private static final int TRANSLATION_LANGUAGES_MIN_COUNT = 100;
++
+     private VideoInfoService() {
+         mVideoInfoApi = RetrofitHelper.create(VideoInfoApi.class);
+     }
+@@ -184,7 +194,9 @@ public class VideoInfoService extends VideoInfoServiceBase {
+         if (needMoreSubtitles(result)) {
+             Log.d(TAG, "Enable full list of auto generated subtitles...");
+ 
+-            if (mCachedTranslationLanguages == null || mCachedTranslationLanguages.size() < 100) {
++            restoreTranslationLanguagesIfNeeded();
++
++            if (mCachedTranslationLanguages == null || mCachedTranslationLanguages.size() < TRANSLATION_LANGUAGES_MIN_COUNT) {
+                 mUseAuth = false;
+                 VideoInfo webInfo = null;
+                 try {
+@@ -194,6 +206,7 @@ public class VideoInfoService extends VideoInfoServiceBase {
+                 }
+                 if (webInfo != null) {
+                     mCachedTranslationLanguages = webInfo.getTranslationLanguages();
++                    persistTranslationLanguagesIfNeeded();
+                 }
+             }
+ 
+@@ -205,6 +218,36 @@ public class VideoInfoService extends VideoInfoServiceBase {
+         mUseAuth = oldUseAuth;
+     }
+ 
++    private void restoreTranslationLanguagesIfNeeded() {
++        if (mTranslationCacheRestored || mCachedTranslationLanguages != null)
++            return;
++
++        mTranslationCacheRestored = true;
++
++        try {
++            String json = MediaServicePrefs.INSTANCE.getData(TRANSLATION_LANGUAGES_CACHE);
++            if (json != null) {
++                mCachedTranslationLanguages = new Gson().fromJson(
++                        json, new TypeToken<List<TranslationLanguage>>(){}.getType());
++            }
++        } catch (Throwable ignored) {
++            // Restore is best-effort; falls back to a one-time network fetch.
++        }
++    }
++
++    private void persistTranslationLanguagesIfNeeded() {
++        List<TranslationLanguage> languages = mCachedTranslationLanguages;
++
++        if (languages == null || languages.size() < TRANSLATION_LANGUAGES_MIN_COUNT)
++            return;
++
++        try {
++            MediaServicePrefs.INSTANCE.setData(TRANSLATION_LANGUAGES_CACHE, new Gson().toJson(languages));
++        } catch (Throwable ignored) {
++            // Persist is best-effort.
++        }
++    }
++
+     private static boolean shouldObtainExtendedFormats(VideoInfo result) {
+         return getData().isFormatEnabled(MediaServiceData.FORMATS_EXTENDED_HLS) && result.isExtendedHlsFormatsBroken();
+     }

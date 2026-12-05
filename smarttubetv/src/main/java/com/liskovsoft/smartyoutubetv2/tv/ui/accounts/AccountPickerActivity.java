@@ -43,11 +43,12 @@ public class AccountPickerActivity extends MotherActivity {
     private static final int GUEST_COLOR = 0xFF555555;
     private static final int KIDS_COLOR = 0xFFE08A1E;
     private static final int ACCOUNT_COLOR = 0xFF303030;
-    private static final int SETTINGS_COLOR = 0xFF4A4A52;
     private static final long BACK_TIMEOUT_MS = 2_000;
 
     private AccountPickerPresenter mPresenter;
     private Adapter mAdapter;
+    // MOD: guard against stacking the Manage dialog via repeated Menu presses.
+    private boolean mManageDialogOpen;
     private HorizontalGridView mGrid;
     private View mManagePill;
     private TextView mPillText;
@@ -80,7 +81,7 @@ public class AccountPickerActivity extends MotherActivity {
         mManagePill = findViewById(R.id.manage_pill);
         mPillText = findViewById(R.id.manage_pill_text);
         mPillIcon = findViewById(R.id.manage_pill_icon);
-        mManagePill.setOnClickListener(v -> mPresenter.showManageDialog(this, this::loadItems));
+        mManagePill.setOnClickListener(v -> openManageDialog());
         mManagePill.setOnFocusChangeListener((v, hasFocus) -> {
             int color = hasFocus ? 0xFF111111 : 0xFFFFFFFF;
             mPillText.setTextColor(color);
@@ -121,11 +122,6 @@ public class AccountPickerActivity extends MotherActivity {
     }
 
     @Override
-    protected void onPause() {
-        super.onPause();
-    }
-
-    @Override
     protected void onResume() {
         super.onResume();
 
@@ -159,7 +155,7 @@ public class AccountPickerActivity extends MotherActivity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_MENU) {
-            mPresenter.showManageDialog(this, this::loadItems);
+            openManageDialog();
             return true;
         }
 
@@ -183,6 +179,19 @@ public class AccountPickerActivity extends MotherActivity {
         // Back on the picker quits the app (even when a profile is running).
         mPresenter.onCancel();
         com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity.closeAll();
+    }
+
+    // MOD: single entry point for the Manage sheet; guarded so Menu can't stack
+    // a second dialog on top, and the close callback refreshes the grid.
+    private void openManageDialog() {
+        if (mManageDialogOpen) {
+            return;
+        }
+        mManageDialogOpen = true;
+        mPresenter.showManageDialog(this, () -> {
+            mManageDialogOpen = false;
+            loadItems();
+        });
     }
 
     private void onPick(AccountPickerPresenter.PickerItem item) {
@@ -276,7 +285,6 @@ public class AccountPickerActivity extends MotherActivity {
         private final ImageView mImage;
         private final TextView mLetter;
         private final TextView mName;
-        private final TextView mChip;
         private final ImageView mLock;
 
         ViewHolder(@NonNull View itemView) {
@@ -286,7 +294,6 @@ public class AccountPickerActivity extends MotherActivity {
             mImage = itemView.findViewById(R.id.avatar_image);
             mLetter = itemView.findViewById(R.id.avatar_letter);
             mName = itemView.findViewById(R.id.account_name);
-            mChip = itemView.findViewById(R.id.account_chip);
             mLock = itemView.findViewById(R.id.avatar_lock);
 
             itemView.setOnFocusChangeListener((v, hasFocus) -> {
@@ -330,12 +337,6 @@ public class AccountPickerActivity extends MotherActivity {
                     mImage.setImageResource(R.drawable.ic_account_kids);
                     mImage.setVisibility(View.VISIBLE);
                     break;
-                case AccountPickerPresenter.KIND_SETTINGS:
-                    // MOD: gear card next to Add account.
-                    setCircleColor(SETTINGS_COLOR);
-                    mImage.setImageResource(R.drawable.ic_account_settings);
-                    mImage.setVisibility(View.VISIBLE);
-                    break;
                 case AccountPickerPresenter.KIND_ADD:
                 default:
                     mCircle.setBackgroundResource(R.drawable.account_avatar_add_bg);
@@ -345,14 +346,9 @@ public class AccountPickerActivity extends MotherActivity {
             }
 
             // MOD: Plex-style orange lock badge replaces the "PIN" chip.
-            boolean locked = item.hasPin
-                    && item.kind != AccountPickerPresenter.KIND_ADD
-                    && item.kind != AccountPickerPresenter.KIND_SETTINGS;
+            boolean locked = item.hasPin && item.kind != AccountPickerPresenter.KIND_ADD;
             mLock.setVisibility(locked ? View.VISIBLE : View.GONE);
 
-            // MOD: the "Kids only" / "Nothing saved" chips were removed at the
-            // user's request; PINs are shown as the orange lock badge above.
-            mChip.setVisibility(View.GONE);
         }
 
         private void setCircleColor(int color) {

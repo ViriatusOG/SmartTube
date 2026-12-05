@@ -3,7 +3,6 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
-import android.text.TextUtils;
 
 import com.liskovsoft.mediaserviceinterfaces.SignInService;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
@@ -36,7 +35,6 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
     public static final int KIND_GUEST = 1;
     public static final int KIND_KIDS = 2;
     public static final int KIND_ADD = 3;
-    public static final int KIND_SETTINGS = 4;
 
     // MOD: opened from inside a running profile (avatar -> leave) instead of at launch;
     // Back then returns to the app instead of quitting it.
@@ -370,11 +368,4 @@ public class AccountPickerPresenter extends BasePresenter<Void> {
         return AccountsData.instance(getContext()).getSelectedProfile();
     }
 
-    public CharSequence formatAccount(Account account) {
-        if (account.getEmail() != null) {
-            return TextUtils.concat(account.getName(), " (", account.getEmail(), ")");
-        }
-
-        return account.getName();
-    }
 }

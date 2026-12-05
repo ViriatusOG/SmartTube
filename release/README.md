@@ -30,3 +30,14 @@ Notes:
   flow guarantees (every release comes from this machine/checkout).
 - `package.downloadUrlList_arm64-v8a` is preferred by the checker on a 64-bit TV;
   `downloadUrlList` is the fallback. Both point at the universal APK.
+
+## Reproducing builds (submodule state)
+
+The `MediaServiceCore` submodule is pinned to upstream `yuliskov/MediaServiceCore`;
+the fork's changes (warm V8 solver, Kids search, 33.15 idle fix) live in local
+commits on top of the pinned upstream commit. They are recorded here as
+`mediaServiceCore-fork.patch` (diff from the pinned upstream commit to the fork
+HEAD). To reproduce a build from a fresh clone:
+
+    git submodule update --init
+    cd MediaServiceCore && git apply ../release/mediaServiceCore-fork.patch
